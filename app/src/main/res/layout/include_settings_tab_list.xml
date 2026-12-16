@@ -111,14 +111,14 @@
                 android:layout_marginEnd="5dp"
                 android:importantForAccessibility="no"
                 android:scaleType="fitCenter"
-                android:src="@drawable/ic_route_speaker" />
+                android:src="@drawable/ic_route_earpiece" />
 
             <TextView
                 android:id="@+id/tvListAudioRouteLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:singleLine="true"
-                android:text="扬声器"
+                android:text="听筒"
                 android:textColor="@color/porcelain_ink_secondary"
                 android:textSize="11.5sp"
                 android:textStyle="bold" />

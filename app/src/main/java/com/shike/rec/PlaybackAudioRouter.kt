@@ -32,6 +32,19 @@ internal data class RouteToggleResult(
     val message: String
 )
 
+internal interface PlaybackAudioRouteStore {
+    var savedRoute: PlaybackAudioRoute?
+}
+
+internal object ProcessPlaybackAudioRouteStore : PlaybackAudioRouteStore {
+    @Volatile
+    override var savedRoute: PlaybackAudioRoute? = null
+
+    fun reset() {
+        savedRoute = null
+    }
+}
+
 internal interface AudioRoutingBackend {
     fun isEarpieceAvailable(): Boolean
     fun getAudioMode(): Int
@@ -115,40 +128,68 @@ internal class AndroidAudioRoutingBackend(
 
 /**
  * 列表播放声道路由器：
- * - 负责「扬声器 ⇄ 听筒」会话状态与硬件声道切换；
+ * - 支持听筒硬件时默认「听筒」，无听筒设备自动回退「扬声器」；
+ * - 同一打开周期内通过 [store] 保持用户切换的声道状态，下次重新打开应用时重置回听筒；
  * - 仅在听筒主动播放期间切入 `MODE_IN_COMMUNICATION`，并在暂停、停止、抢焦、录前或离页时立即复位，
  *   避免残留通信模式影响音量键盲录的通话防冲突判定。
  */
 internal class PlaybackAudioRouter(
-    private val backend: AudioRoutingBackend
+    private val backend: AudioRoutingBackend,
+    private val store: PlaybackAudioRouteStore = ProcessPlaybackAudioRouteStore
 ) {
 
     constructor(activity: Activity, audioManager: AudioManager?) : this(
-        AndroidAudioRoutingBackend(audioManager, activity)
+        backend = AndroidAudioRoutingBackend(audioManager, activity),
+        store = ProcessPlaybackAudioRouteStore
     )
 
-    var currentRoute: PlaybackAudioRoute = PlaybackAudioRoute.SPEAKER
+    var currentRoute: PlaybackAudioRoute = resolveInitialRoute()
         private set
 
     private var earpieceSessionActive: Boolean = false
 
     fun isEarpieceSessionActive(): Boolean = earpieceSessionActive
 
+    private fun resolveInitialRoute(): PlaybackAudioRoute {
+        val stored = store.savedRoute
+        if (stored != null) {
+            return if (stored == PlaybackAudioRoute.EARPIECE && !backend.isEarpieceAvailable()) {
+                PlaybackAudioRoute.SPEAKER
+            } else {
+                stored
+            }
+        }
+        return if (backend.isEarpieceAvailable()) {
+            PlaybackAudioRoute.EARPIECE
+        } else {
+            PlaybackAudioRoute.SPEAKER
+        }
+    }
+
     fun restoreRoute(routeName: String?) {
-        val parsed = routeName
-            ?.let { raw -> runCatching { PlaybackAudioRoute.valueOf(raw) }.getOrNull() }
-            ?: PlaybackAudioRoute.SPEAKER
-        currentRoute = if (parsed == PlaybackAudioRoute.EARPIECE && !backend.isEarpieceAvailable()) {
+        if (routeName == null) {
+            currentRoute = resolveInitialRoute()
+            return
+        }
+        val parsed = runCatching { PlaybackAudioRoute.valueOf(routeName) }.getOrNull()
+        if (parsed == null) {
+            currentRoute = resolveInitialRoute()
+            return
+        }
+        val effective = if (parsed == PlaybackAudioRoute.EARPIECE && !backend.isEarpieceAvailable()) {
             PlaybackAudioRoute.SPEAKER
         } else {
             parsed
         }
+        currentRoute = effective
+        store.savedRoute = effective
     }
 
     fun toggleRoute(): RouteToggleResult {
         val target = currentRoute.toggled()
         if (target == PlaybackAudioRoute.EARPIECE && !backend.isEarpieceAvailable()) {
             currentRoute = PlaybackAudioRoute.SPEAKER
+            store.savedRoute = PlaybackAudioRoute.SPEAKER
             return RouteToggleResult(
                 changed = false,
                 route = PlaybackAudioRoute.SPEAKER,
@@ -156,6 +197,7 @@ internal class PlaybackAudioRouter(
             )
         }
         currentRoute = target
+        store.savedRoute = target
         return RouteToggleResult(
             changed = true,
             route = target,

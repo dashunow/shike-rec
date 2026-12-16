@@ -1,11 +1,11 @@
-# 拾刻 ShiKe V1.1 · 极简本地录音与离线降噪工具
+# 拾刻 ShiKe V1.1.2 · 极简本地录音与离线降噪工具
 
-![拾刻 ShiKe V1.1 横版总览](docs/images/shike-hero-banner.png)
+![拾刻 ShiKe V1.1.2 横版总览](docs/images/shike-hero-banner.png)
 
 **拾刻（ShiKe，包名 `com.shike.rec`）** 是一款面向 Android 9–15（API 28–35，`arm64-v8a`）的极简本地音频记录与离线降噪工具。完全免费开源，无广告、无内购、无任何联网权限。
 
 - **项目主页**：[https://github.com/dashunow/shike-rec](https://github.com/dashunow/shike-rec)
-- **安装包下载**：前往 [Releases](https://github.com/dashunow/shike-rec/releases) 下载 `ShiKe-V1.1.apk`
+- **安装包下载**：前往 [Releases](https://github.com/dashunow/shike-rec/releases) 下载 `ShiKe-V1.1.2.apk`
 
 ---
 
@@ -33,7 +33,7 @@
 ### 2. 远场拾音 + C++ 实时降噪 + 离线 AI 精修
 - **原生 C/C++ 实时声学引擎（`libshike_audio.so`）**：内置 **WebRTC NS / AGC**、二阶高通滤波与 **Xiph RNNoise**，提供 `强降噪`（默认）、`标准`、`轻降噪`、`原声` 四档，以及 `自适应`、`远场会议`（广角拾音防吞弱音）、`近场` 三种拾音模式，支持最高 48kHz 双麦高音质采样（输出 M4A / WAV）。
 - **本地 DeepFilterNet 离线精修**：「设置与列表 → 列表」内置声波进度条试听，点击「**精修**」即可在本地离线运行神经网络进一步剥离空调声与底噪，自动另存为 `*_精修` 文件（保留原始录音不覆盖），随后一键「**分享**」给任意转写工具生成纪要。
-- **列表试听「扬声器 ⇄ 听筒」切换（V1.1 新增）**：目录行右侧提供播前声道预设胶囊（默认 `扬声器`），公开场合可先切至 `听筒` 再点播放防首秒外放；播放过程中，当前声波槽右侧同步展开对称声道圆钮，支持毫秒级不断流切换并自动匹配媒体/通话音量键控制。
+- **列表试听「听筒 ⇄ 扬声器」一键切换（V1.1.2 优化）**：默认采用**听筒**隐私播放（素雅灰色），防止公共场合意外外放；点击目录行胶囊或播放槽右侧对称圆钮可切换为**扬声器**外放（朱砂红高亮提示），支持播中不断流切换与通话/媒体音量通道自动匹配。单次打开应用期间保持当前声道选择，关闭应用后下次重新打开自动重置回听筒。
 
 ### 3. 代码层零联网硬锁与纯本地存储
 - **构建期剔除全部网络权限**：应用本身不申请联网权限，并在 `AndroidManifest.xml` 中显式配置 `tools:node="remove"` 强制剥离 `INTERNET`、`ACCESS_NETWORK_STATE`、`ACCESS_WIFI_STATE`，从系统清单层彻底阻断联网能力。
@@ -56,7 +56,7 @@
 
 ## 本地构建与验证
 
-- **构建规格**：`applicationId = "com.shike.rec"`，`versionCode = 2`，`versionName = "1.1"`，`minSdk = 28`，`targetSdk = 35`，ABI 仅保留 `arm64-v8a`（原生 `.so` 与 APK 均已适配 Android 15 `16 KB` 页面对齐）。
+- **构建规格**：`applicationId = "com.shike.rec"`，`versionCode = 3`，`versionName = "1.1.2"`，`minSdk = 28`，`targetSdk = 35`，ABI 仅保留 `arm64-v8a`（原生 `.so` 与 APK 均已适配 Android 15 `16 KB` 页面对齐）。
 - **环境依赖**：JDK 17、Android SDK 35、NDK `26.3.11579264`、CMake `3.22.1`。
 - **测试、Lint 与打包命令**：
   ```bash

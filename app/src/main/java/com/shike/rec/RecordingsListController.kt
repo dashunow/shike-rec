@@ -422,44 +422,44 @@ internal class RecordingsListController(
 
     private fun syncHeaderAudioRouteUi() {
         val route = audioRouter.currentRoute
-        val isEarpiece = route == PlaybackAudioRoute.EARPIECE
+        val isSpeaker = route == PlaybackAudioRoute.SPEAKER
         btnListAudioRoute.setBackgroundResource(
-            if (isEarpiece) R.drawable.bg_porcelain_pill_active else R.drawable.bg_porcelain_pill
+            if (isSpeaker) R.drawable.bg_porcelain_pill_active else R.drawable.bg_porcelain_pill
         )
         ivListAudioRouteIcon.setImageResource(
-            if (isEarpiece) R.drawable.ic_route_earpiece else R.drawable.ic_route_speaker
+            if (isSpeaker) R.drawable.ic_route_speaker else R.drawable.ic_route_earpiece
         )
         val tintColor = ContextCompat.getColor(
             activity,
-            if (isEarpiece) R.color.porcelain_vermilion else R.color.porcelain_ink_secondary
+            if (isSpeaker) R.color.porcelain_vermilion else R.color.porcelain_ink_secondary
         )
         ImageViewCompat.setImageTintList(ivListAudioRouteIcon, ColorStateList.valueOf(tintColor))
         tvListAudioRouteLabel.text = route.shortLabel
         tvListAudioRouteLabel.setTextColor(tintColor)
-        btnListAudioRoute.contentDescription = if (isEarpiece) {
-            "当前听筒播放，点击切换为扬声器"
-        } else {
+        btnListAudioRoute.contentDescription = if (isSpeaker) {
             "当前扬声器播放，点击切换为听筒"
+        } else {
+            "当前听筒播放，点击切换为扬声器"
         }
     }
 
     private fun applyAudioRouteButtonStyle(button: ImageButton, route: PlaybackAudioRoute) {
-        val isEarpiece = route == PlaybackAudioRoute.EARPIECE
+        val isSpeaker = route == PlaybackAudioRoute.SPEAKER
         button.setBackgroundResource(
-            if (isEarpiece) R.drawable.bg_porcelain_pill_active else R.drawable.bg_porcelain_pill
+            if (isSpeaker) R.drawable.bg_porcelain_pill_active else R.drawable.bg_porcelain_pill
         )
         button.setImageResource(
-            if (isEarpiece) R.drawable.ic_route_earpiece else R.drawable.ic_route_speaker
+            if (isSpeaker) R.drawable.ic_route_speaker else R.drawable.ic_route_earpiece
         )
         val tintColor = ContextCompat.getColor(
             activity,
-            if (isEarpiece) R.color.porcelain_vermilion else R.color.porcelain_ink_secondary
+            if (isSpeaker) R.color.porcelain_vermilion else R.color.porcelain_ink_secondary
         )
         ImageViewCompat.setImageTintList(button, ColorStateList.valueOf(tintColor))
-        button.contentDescription = if (isEarpiece) {
-            "当前听筒播放，点击切换为扬声器"
-        } else {
+        button.contentDescription = if (isSpeaker) {
             "当前扬声器播放，点击切换为听筒"
+        } else {
+            "当前听筒播放，点击切换为扬声器"
         }
     }
 

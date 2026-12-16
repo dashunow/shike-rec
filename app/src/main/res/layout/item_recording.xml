@@ -108,7 +108,7 @@
             android:contentDescription="切换听筒或扬声器"
             android:padding="6dp"
             android:scaleType="centerInside"
-            android:src="@drawable/ic_route_speaker"
+            android:src="@drawable/ic_route_earpiece"
             android:visibility="gone" />
     </LinearLayout>
 
