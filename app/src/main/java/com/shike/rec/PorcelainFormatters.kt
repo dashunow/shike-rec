@@ -4,12 +4,48 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
 import android.util.TypedValue
+import android.view.MotionEvent
 import android.view.TouchDelegate
 import android.view.View
 import android.widget.Toast
 import java.util.Locale
 
 internal object PorcelainFormatters {
+
+    private class CompositeTouchDelegate(parentView: View) : TouchDelegate(Rect(), parentView) {
+        private val delegates = LinkedHashMap<View, TouchDelegate>()
+        private var currentTarget: TouchDelegate? = null
+
+        fun put(target: View, delegate: TouchDelegate) {
+            delegates[target] = delegate
+        }
+
+        override fun onTouchEvent(event: MotionEvent): Boolean {
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    currentTarget = null
+                    val snapshot = delegates.entries.toList()
+                    for ((view, delegate) in snapshot) {
+                        if (view.visibility != View.VISIBLE || !view.isEnabled) continue
+                        if (delegate.onTouchEvent(event)) {
+                            currentTarget = delegate
+                            return true
+                        }
+                    }
+                    return false
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    return currentTarget?.onTouchEvent(event) ?: false
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    val handled = currentTarget?.onTouchEvent(event) ?: false
+                    currentTarget = null
+                    return handled
+                }
+                else -> return currentTarget?.onTouchEvent(event) ?: false
+            }
+        }
+    }
 
     fun expandTouchTarget(target: View, minDp: Int = 48) {
         val parentView = target.parent as? View ?: return
@@ -24,7 +60,9 @@ internal object PorcelainFormatters {
             val extraW = ((minSizePx - rect.width()).coerceAtLeast(0)) / 2
             val extraH = ((minSizePx - rect.height()).coerceAtLeast(0)) / 2
             rect.inset(-extraW, -extraH)
-            parentView.touchDelegate = TouchDelegate(rect, target)
+            val composite = (parentView.touchDelegate as? CompositeTouchDelegate)
+                ?: CompositeTouchDelegate(parentView).also { parentView.touchDelegate = it }
+            composite.put(target, TouchDelegate(rect, target))
         }
 
         if (target.isLaidOut && target.visibility == View.VISIBLE && target.width > 0 && target.height > 0) {

@@ -55,6 +55,7 @@
 
     <!-- 内嵌声波与朱砂红游标进度条 -->
     <LinearLayout
+        android:id="@+id/layoutInlineWaveBar"
         android:layout_width="match_parent"
         android:layout_height="40dp"
         android:layout_marginTop="9dp"
@@ -97,6 +98,18 @@
             android:textColor="@color/porcelain_ink_primary"
             android:textSize="11sp"
             android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/btnInlineAudioRoute"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/bg_porcelain_pill"
+            android:contentDescription="切换听筒或扬声器"
+            android:padding="6dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_route_speaker"
+            android:visibility="gone" />
     </LinearLayout>
 
     <!-- 底部极简操作胶囊行：精修 · 分享 · 改名 · 删除 -->

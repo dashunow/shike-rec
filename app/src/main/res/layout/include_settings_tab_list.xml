@@ -68,25 +68,67 @@
             android:src="@drawable/ic_refresh" />
     </LinearLayout>
 
-    <!-- 精简目录路径行 -->
-    <TextView
-        android:id="@+id/tvListDirectory"
+    <!-- 精简目录路径行 + 播前听筒/扬声器预设胶囊 -->
+    <LinearLayout
+        android:id="@+id/layoutListDirectoryRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_below="@id/layoutListSearchRow"
         android:layout_marginTop="6dp"
-        android:ellipsize="middle"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:paddingStart="20dp"
-        android:paddingEnd="20dp"
-        android:singleLine="true"
-        android:text="Recordings/ShiKe"
-        android:textColor="@color/porcelain_ink_muted"
-        android:textSize="11sp" />
+        android:paddingEnd="16dp">
+
+        <TextView
+            android:id="@+id/tvListDirectory"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:ellipsize="middle"
+            android:singleLine="true"
+            android:text="Recordings/ShiKe"
+            android:textColor="@color/porcelain_ink_muted"
+            android:textSize="11sp" />
+
+        <LinearLayout
+            android:id="@+id/btnListAudioRoute"
+            android:layout_width="wrap_content"
+            android:layout_height="26dp"
+            android:background="@drawable/bg_porcelain_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp">
+
+            <ImageView
+                android:id="@+id/ivListAudioRouteIcon"
+                android:layout_width="13dp"
+                android:layout_height="13dp"
+                android:layout_marginEnd="5dp"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_route_speaker" />
+
+            <TextView
+                android:id="@+id/tvListAudioRouteLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:singleLine="true"
+                android:text="扬声器"
+                android:textColor="@color/porcelain_ink_secondary"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
 
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_below="@id/tvListDirectory"
+        android:layout_below="@id/layoutListDirectoryRow"
         android:layout_marginTop="6dp"
         android:clipToPadding="false"
         android:fillViewport="true">
@@ -120,4 +162,41 @@
                 android:orientation="vertical" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
+
+    <!-- 声道切换轻量悬浮提示条 -->
+    <LinearLayout
+        android:id="@+id/pillAudioRouteHint"
+        android:layout_width="wrap_content"
+        android:layout_height="34dp"
+        android:layout_alignParentBottom="true"
+        android:layout_centerHorizontal="true"
+        android:layout_marginBottom="18dp"
+        android:background="@drawable/bg_porcelain_route_toast"
+        android:clickable="false"
+        android:elevation="6dp"
+        android:focusable="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/ivAudioRouteHintIcon"
+            android:layout_width="13.5dp"
+            android:layout_height="13.5dp"
+            android:layout_marginEnd="6dp"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_route_earpiece" />
+
+        <TextView
+            android:id="@+id/tvAudioRouteHintText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:singleLine="true"
+            android:textColor="@color/porcelain_on_dark_btn"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 </RelativeLayout>

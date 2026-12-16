@@ -40,6 +40,10 @@
    - 权限标识：REQUEST_IGNORE_BATTERY_OPTIMIZATIONS、WAKE_LOCK、VIBRATE
    - 用途说明：REQUEST_IGNORE_BATTERY_OPTIMIZATIONS 与 WAKE_LOCK 用于避免熄屏或长时间连续记录期间被操作系统省电策略强制中止音频采集；VIBRATE 仅用于在开始、结束记录或操作异常时提供本地震动触觉反馈。
 
+5. 音频播放声道切换权限
+   - 权限标识：MODIFY_AUDIO_SETTINGS
+   - 用途说明：属于本地常规音频控制权限（不含任何联网能力），仅用于在列表回放本地录音时按您的手动切换将播放声道路由至「听筒」或「扬声器」；暂停、停止或离开播放时立即恢复系统默认音频状态。
+
 四、本地存储路径与分享边界
 1. 本地保存路径：
    - 默认保存于系统公共目录（Android 12 及以上为 内部存储/Recordings/ShiKe/，Android 10–11 为 内部存储/Music/ShiKe/），或您通过 Android 存储访问框架（SAF）自行选定的本地目录。

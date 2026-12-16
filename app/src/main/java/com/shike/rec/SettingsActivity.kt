@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -23,6 +24,7 @@ class SettingsActivity : AppCompatActivity() {
         const val EXTRA_INITIAL_TAB = "initial_tab"
         const val TAB_LIST = "list"
         const val TAB_SETTINGS = "settings"
+        private const val KEY_PLAYBACK_AUDIO_ROUTE = "playback_audio_route"
     }
 
     private lateinit var settingsRoot: LinearLayout
@@ -37,8 +39,9 @@ class SettingsActivity : AppCompatActivity() {
 
     private lateinit var panelList: View
     private lateinit var layoutListSearchRow: LinearLayout
-    private lateinit var tvListDirectory: TextView
+    private lateinit var layoutListDirectoryRow: LinearLayout
     private lateinit var listScrollContent: LinearLayout
+    private lateinit var pillAudioRouteHint: LinearLayout
     private lateinit var panelSettings: NestedScrollView
     private lateinit var settingsContainer: LinearLayout
 
@@ -51,6 +54,9 @@ class SettingsActivity : AppCompatActivity() {
     private var wasRecordingActive = RecordingStateHolder.isRecordingNow()
 
     private val recordingStateListener: (RecordingSnapshot) -> Unit = { snap ->
+        if (snap.isRecording) {
+            listController.stopPlayback()
+        }
         if (wasRecordingActive && !snap.isRecording) {
             listController.refreshRecordingsList()
         }
@@ -86,6 +92,7 @@ class SettingsActivity : AppCompatActivity() {
         ).apply {
             bindViews(settingsRoot)
             setup()
+            restoreAudioRoute(savedInstanceState?.getString(KEY_PLAYBACK_AUDIO_ROUTE))
         }
 
         sectionsController = SettingsSectionsController(
@@ -114,8 +121,9 @@ class SettingsActivity : AppCompatActivity() {
 
         panelList = findViewById(R.id.panelList)
         layoutListSearchRow = findViewById(R.id.layoutListSearchRow)
-        tvListDirectory = findViewById(R.id.tvListDirectory)
+        layoutListDirectoryRow = findViewById(R.id.layoutListDirectoryRow)
         listScrollContent = findViewById(R.id.listScrollContent)
+        pillAudioRouteHint = findViewById(R.id.pillAudioRouteHint)
         panelSettings = findViewById(R.id.panelSettings)
         settingsContainer = findViewById(R.id.settingsContainer)
 
@@ -134,15 +142,18 @@ class SettingsActivity : AppCompatActivity() {
         val searchEnd = layoutListSearchRow.paddingEnd
         val searchBottom = layoutListSearchRow.paddingBottom
 
-        val dirStart = tvListDirectory.paddingStart
-        val dirTop = tvListDirectory.paddingTop
-        val dirEnd = tvListDirectory.paddingEnd
-        val dirBottom = tvListDirectory.paddingBottom
+        val dirStart = layoutListDirectoryRow.paddingStart
+        val dirTop = layoutListDirectoryRow.paddingTop
+        val dirEnd = layoutListDirectoryRow.paddingEnd
+        val dirBottom = layoutListDirectoryRow.paddingBottom
 
         val listStart = listScrollContent.paddingStart
         val listTop = listScrollContent.paddingTop
         val listEnd = listScrollContent.paddingEnd
         val listBottom = listScrollContent.paddingBottom
+
+        val baseHintBottomMargin = (pillAudioRouteHint.layoutParams as? ViewGroup.MarginLayoutParams)
+            ?.bottomMargin ?: PorcelainFormatters.dpToPx(this, 18)
 
         val setStart = settingsContainer.paddingStart
         val setTop = settingsContainer.paddingTop
@@ -165,7 +176,7 @@ class SettingsActivity : AppCompatActivity() {
                 right = searchEnd + bars.right,
                 bottom = searchBottom
             )
-            tvListDirectory.updatePadding(
+            layoutListDirectoryRow.updatePadding(
                 left = dirStart + bars.left,
                 top = dirTop,
                 right = dirEnd + bars.right,
@@ -177,6 +188,13 @@ class SettingsActivity : AppCompatActivity() {
                 right = listEnd + bars.right,
                 bottom = listBottom + bars.bottom
             )
+            (pillAudioRouteHint.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
+                val targetBottom = baseHintBottomMargin + bars.bottom
+                if (lp.bottomMargin != targetBottom) {
+                    lp.bottomMargin = targetBottom
+                    pillAudioRouteHint.layoutParams = lp
+                }
+            }
             settingsContainer.updatePadding(
                 left = setStart + bars.left,
                 top = setTop,
@@ -209,8 +227,16 @@ class SettingsActivity : AppCompatActivity() {
             tabSettings.setBackgroundResource(R.drawable.bg_porcelain_segment_thumb)
             tvTabListTitle.setTextColor(inkSecondary)
             tvTabSettingsTitle.setTextColor(inkPrimary)
+            listController.dismissTransientHint()
             panelList.visibility = View.GONE
             panelSettings.visibility = View.VISIBLE
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (::listController.isInitialized) {
+            outState.putString(KEY_PLAYBACK_AUDIO_ROUTE, listController.getCurrentAudioRouteName())
         }
     }
 
