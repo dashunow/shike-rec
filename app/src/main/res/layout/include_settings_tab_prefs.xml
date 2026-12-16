@@ -1,0 +1,607 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/panelSettings"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToPadding="false"
+    android:fillViewport="true"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:id="@+id/settingsContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="16dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="28dp">
+
+        <!-- 模块 1：环境体检 -->
+        <LinearLayout style="@style/PorcelainCard">
+
+            <LinearLayout
+                android:id="@+id/headerPermissions"
+                style="@style/PorcelainAccordionHeader">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="环境体检"
+                    android:textColor="@color/porcelain_ink_primary"
+                    android:textSize="14.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvPermHeaderSummary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:fontFeatureSettings="tnum"
+                    android:text="4/4 正常"
+                    android:textColor="@color/porcelain_ink_secondary"
+                    android:textSize="12sp" />
+
+                <ImageView
+                    android:id="@+id/arrowPermissions"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:contentDescription="展开"
+                    android:src="@drawable/ic_chevron_down" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/contentPermissions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="vertical">
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginBottom="10dp"
+                    android:background="@color/porcelain_hairline" />
+
+                <!-- 2x2 短词体检状态胶囊（点击缺失项可直接前往开启） -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:id="@+id/pillPermMic"
+                        android:layout_width="0dp"
+                        android:layout_height="38dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_porcelain_recessed"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="11dp"
+                        android:paddingEnd="10dp">
+
+                        <View
+                            android:id="@+id/dotPermMic"
+                            android:layout_width="6dp"
+                            android:layout_height="6dp"
+                            android:layout_marginEnd="7dp"
+                            android:background="@drawable/bg_dot_ready" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="麦克风"
+                            android:textColor="@color/porcelain_ink_primary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/pillPermNotify"
+                        android:layout_width="0dp"
+                        android:layout_height="38dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_porcelain_recessed"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="11dp"
+                        android:paddingEnd="10dp">
+
+                        <View
+                            android:id="@+id/dotPermNotify"
+                            android:layout_width="6dp"
+                            android:layout_height="6dp"
+                            android:layout_marginEnd="7dp"
+                            android:background="@drawable/bg_dot_ready" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="通知"
+                            android:textColor="@color/porcelain_ink_primary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:id="@+id/pillPermAccessibility"
+                        android:layout_width="0dp"
+                        android:layout_height="38dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_porcelain_recessed"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="11dp"
+                        android:paddingEnd="10dp">
+
+                        <View
+                            android:id="@+id/dotPermAccessibility"
+                            android:layout_width="6dp"
+                            android:layout_height="6dp"
+                            android:layout_marginEnd="7dp"
+                            android:background="@drawable/bg_dot_ready" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="音量键"
+                            android:textColor="@color/porcelain_ink_primary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/pillPermBattery"
+                        android:layout_width="0dp"
+                        android:layout_height="38dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_porcelain_recessed"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="11dp"
+                        android:paddingEnd="10dp">
+
+                        <View
+                            android:id="@+id/dotPermBattery"
+                            android:layout_width="6dp"
+                            android:layout_height="6dp"
+                            android:layout_marginEnd="7dp"
+                            android:background="@drawable/bg_dot_ready" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="后台白名单"
+                            android:textColor="@color/porcelain_ink_primary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/btnQuickGrantMissing"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_porcelain_pill_active"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:text="补全缺失权限"
+                    android:textColor="@color/porcelain_vermilion"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/btnAppPerms"
+                    style="@style/PorcelainLinkRow">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="系统权限设置"
+                        android:textColor="@color/porcelain_ink_primary"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="›"
+                        android:textColor="@color/porcelain_ink_secondary"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 模块 2：存储目录 -->
+        <LinearLayout style="@style/PorcelainCard">
+
+            <LinearLayout
+                android:id="@+id/headerStorage"
+                style="@style/PorcelainAccordionHeader">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="存储目录"
+                    android:textColor="@color/porcelain_ink_primary"
+                    android:textSize="14.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvStorageHeaderSummary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:ellipsize="middle"
+                    android:gravity="end"
+                    android:singleLine="true"
+                    android:text="Recordings/ShiKe"
+                    android:textColor="@color/porcelain_ink_secondary"
+                    android:textSize="12sp" />
+
+                <ImageView
+                    android:id="@+id/arrowStorage"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:contentDescription="展开"
+                    android:src="@drawable/ic_chevron_down" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/contentStorage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginBottom="10dp"
+                    android:background="@color/porcelain_hairline" />
+
+                <RadioGroup
+                    android:id="@+id/rgArchiveFormat"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <TextView
+                    android:id="@+id/tvStorageDetail"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_porcelain_recessed"
+                    android:padding="11dp"
+                    android:textColor="@color/porcelain_ink_secondary"
+                    android:textSize="12sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/btnChooseFolder"
+                        android:layout_width="0dp"
+                        android:layout_height="40dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_porcelain_btn_dark"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:text="选择目录"
+                        android:textColor="@color/porcelain_on_dark_btn"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btnResetFolder"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:background="@drawable/bg_porcelain_pill"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="16dp"
+                        android:text="恢复默认"
+                        android:textColor="@color/porcelain_ink_primary"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 模块 3：降噪与增益 -->
+        <LinearLayout style="@style/PorcelainCard">
+
+            <LinearLayout
+                android:id="@+id/headerNoise"
+                style="@style/PorcelainAccordionHeader">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="降噪与增益"
+                    android:textColor="@color/porcelain_ink_primary"
+                    android:textSize="14.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvNoiseHeaderSummary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:singleLine="true"
+                    android:text="自适应 · 强降噪"
+                    android:textColor="@color/porcelain_ink_secondary"
+                    android:textSize="12sp" />
+
+                <ImageView
+                    android:id="@+id/arrowNoise"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:contentDescription="展开"
+                    android:src="@drawable/ic_chevron_down" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/contentNoise"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="vertical">
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginBottom="8dp"
+                    android:background="@color/porcelain_hairline" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchNeuralNoise"
+                    style="@style/PorcelainSwitchRow"
+                    android:text="神经降噪" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchHighPassFilter"
+                    style="@style/PorcelainSwitchRow"
+                    android:layout_marginTop="6dp"
+                    android:text="高通滤风噪" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchAgc"
+                    style="@style/PorcelainSwitchRow"
+                    android:layout_marginTop="6dp"
+                    android:text="自动增益" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginBottom="6dp"
+                    android:background="@color/porcelain_hairline" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="降噪档位"
+                    android:textColor="@color/porcelain_ink_secondary"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+
+                <RadioGroup
+                    android:id="@+id/rgNoiseLevel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="拾音场景"
+                    android:textColor="@color/porcelain_ink_secondary"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+
+                <RadioGroup
+                    android:id="@+id/rgRecordingScene"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 模块 4：采集标准 -->
+        <LinearLayout style="@style/PorcelainCard">
+
+            <LinearLayout
+                android:id="@+id/headerMic"
+                style="@style/PorcelainAccordionHeader">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="采集标准"
+                    android:textColor="@color/porcelain_ink_primary"
+                    android:textSize="14.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvMicHeaderSummary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:fontFeatureSettings="tnum"
+                    android:singleLine="true"
+                    android:text="高音质 · 48kHz · 双麦"
+                    android:textColor="@color/porcelain_ink_secondary"
+                    android:textSize="12sp" />
+
+                <ImageView
+                    android:id="@+id/arrowMic"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:contentDescription="展开"
+                    android:src="@drawable/ic_chevron_down" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/contentMic"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginBottom="10dp"
+                    android:background="@color/porcelain_hairline" />
+
+                <TextView
+                    android:id="@+id/tvHardwareCapabilities"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_porcelain_recessed"
+                    android:fontFeatureSettings="tnum"
+                    android:lineSpacingExtra="3dp"
+                    android:padding="11dp"
+                    android:textColor="@color/porcelain_ink_secondary"
+                    android:textSize="12sp" />
+
+                <RadioGroup
+                    android:id="@+id/rgMicProfile"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 模块 5：音量键快捷 -->
+        <LinearLayout style="@style/PorcelainCard">
+
+            <LinearLayout
+                android:id="@+id/headerGesture"
+                style="@style/PorcelainAccordionHeader">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="音量键快捷"
+                    android:textColor="@color/porcelain_ink_primary"
+                    android:textSize="14.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvGestureHeaderSummary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:singleLine="true"
+                    android:text="双击上键 · 震动"
+                    android:textColor="@color/porcelain_ink_secondary"
+                    android:textSize="12sp" />
+
+                <ImageView
+                    android:id="@+id/arrowGesture"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:contentDescription="展开"
+                    android:src="@drawable/ic_chevron_down" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/contentGesture"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginBottom="8dp"
+                    android:background="@color/porcelain_hairline" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchVolumeKey"
+                    style="@style/PorcelainSwitchRow"
+                    android:text="音量键快捷录音" />
+
+                <RadioGroup
+                    android:id="@+id/rgTriggerMode"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp" />
+
+                <LinearLayout
+                    android:id="@+id/layoutLongPressThreshold"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="长按时长"
+                        android:textColor="@color/porcelain_ink_secondary"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+
+                    <RadioGroup
+                        android:id="@+id/rgLongPressThreshold"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" />
+                </LinearLayout>
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchVibration"
+                    style="@style/PorcelainSwitchRow"
+                    android:layout_marginTop="8dp"
+                    android:text="静音震动" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 模块 6：关于拾刻 -->
+        <include layout="@layout/include_settings_section_about" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

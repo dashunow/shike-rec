@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="10dp"
+    android:background="@drawable/bg_porcelain_card"
+    android:orientation="vertical"
+    android:padding="14dp">
+
+    <!-- 顶部文件名 + 极简格式胶囊 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tvItemName"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:ellipsize="middle"
+            android:singleLine="true"
+            android:textColor="@color/porcelain_ink_primary"
+            android:textSize="13.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvItemFormatBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="22dp"
+            android:background="@drawable/bg_porcelain_recessed"
+            android:gravity="center"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:singleLine="true"
+            android:text="M4A"
+            android:textColor="@color/porcelain_ink_secondary"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- 精简元信息：12-16 14:35 · 14:28 · 20.4M -->
+    <TextView
+        android:id="@+id/tvItemMeta"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
+        android:ellipsize="end"
+        android:fontFeatureSettings="tnum"
+        android:singleLine="true"
+        android:textColor="@color/porcelain_ink_secondary"
+        android:textSize="11.5sp" />
+
+    <!-- 内嵌声波与朱砂红游标进度条 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:layout_marginTop="9dp"
+        android:background="@drawable/bg_porcelain_recessed"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="6dp"
+        android:paddingEnd="10dp">
+
+        <TextView
+            android:id="@+id/btnInlinePlayPause"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:background="@drawable/bg_porcelain_btn_vermilion"
+            android:clickable="true"
+            android:contentDescription="播放或暂停"
+            android:focusable="true"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:text="▶"
+            android:textColor="@color/on_accent_text"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <com.shike.rec.PorcelainMiniWaveView
+            android:id="@+id/miniWaveView"
+            android:layout_width="0dp"
+            android:layout_height="32dp"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/tvInlineTime"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFeatureSettings="tnum"
+            android:singleLine="true"
+            android:text="00:00 / 00:00"
+            android:textColor="@color/porcelain_ink_primary"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- 底部极简操作胶囊行：精修 · 分享 · 改名 · 删除 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="9dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/btnItemEnhance"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_porcelain_pill_active"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:singleLine="true"
+            android:text="精修"
+            android:textColor="@color/porcelain_vermilion"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btnItemShare"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_porcelain_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:singleLine="true"
+            android:text="分享"
+            android:textColor="@color/porcelain_ink_primary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btnItemRename"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_porcelain_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:singleLine="true"
+            android:text="改名"
+            android:textColor="@color/porcelain_ink_primary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/btnItemDelete"
+            android:layout_width="38dp"
+            android:layout_height="36dp"
+            android:background="@drawable/bg_porcelain_pill"
+            android:contentDescription="删除"
+            android:padding="9dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_trash_minimal" />
+    </LinearLayout>
+</LinearLayout>

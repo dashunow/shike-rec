@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingStart="22dp"
+    android:paddingEnd="22dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_porcelain_card"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:id="@+id/tvConfirmTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="删除记录？"
+            android:textColor="@color/porcelain_ink_primary"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvConfirmMessage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:lineSpacingExtra="2dp"
+            android:textColor="@color/porcelain_ink_secondary"
+            android:textSize="13.5sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/btnConfirmCancel"
+                style="@style/PorcelainDialogButtonBase"
+                android:layout_width="0dp"
+                android:layout_marginEnd="10dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_porcelain_btn_cancel"
+                android:text="取消"
+                android:textColor="@color/porcelain_ink_primary" />
+
+            <TextView
+                android:id="@+id/btnConfirmAction"
+                style="@style/PorcelainDialogButtonBase"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_porcelain_btn_vermilion"
+                android:text="删除"
+                android:textColor="@color/on_accent_text" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

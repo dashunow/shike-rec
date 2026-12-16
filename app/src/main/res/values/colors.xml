@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ShiKe V1.0 Light Warm-Porcelain & Vermilion Palette -->
+    <color name="porcelain_canvas_top">#F5F3EE</color>
+    <color name="porcelain_canvas_mid">#F1EFE9</color>
+    <color name="porcelain_canvas_bottom">#ECE9E2</color>
+
+    <color name="porcelain_card">#FAF9F6</color>
+    <color name="porcelain_pill">#FAF9F6</color>
+    <color name="porcelain_capsule_top">#FCFBFA</color>
+    <color name="porcelain_capsule_mid">#F6F4EF</color>
+    <color name="porcelain_capsule_bottom">#ECE9E2</color>
+    <color name="porcelain_capsule_border">#DED9CF</color>
+    <color name="porcelain_capsule_shadow">#38322A</color>
+    <color name="porcelain_capsule_sheen_top">#8CFFFFFF</color>
+    <color name="porcelain_capsule_sheen_mid">#18FFFFFF</color>
+    <color name="porcelain_capsule_sheen_bot">#00E0DAD0</color>
+    <color name="porcelain_capsule_inner_top">#EBFFFFFF</color>
+    <color name="porcelain_capsule_inner_mid">#5AFFFFFF</color>
+    <color name="porcelain_capsule_inner_bot">#26B9B2A6</color>
+
+    <color name="porcelain_border">#E2DDD3</color>
+    <color name="porcelain_border_strong">#D5CFC4</color>
+    <color name="porcelain_highlight">#FFFFFF</color>
+    <color name="porcelain_recessed">#EAE6DD</color>
+    <color name="porcelain_recessed_soft">#F2EFE8</color>
+    <color name="porcelain_recessed_border">#DFDAD0</color>
+    <color name="porcelain_segment_track">#E5E1D8</color>
+    <color name="porcelain_hairline">#ECE8DF</color>
+
+    <color name="porcelain_ink_primary">#242321</color>
+    <color name="porcelain_ink_secondary">#6E6A63</color>
+    <color name="porcelain_ink_muted">#8F8A81</color>
+
+    <color name="porcelain_groove_idle">#C8C3BA</color>
+    <color name="porcelain_groove_inner">#BEB8AE</color>
+    <color name="porcelain_groove_lip">#78FFFFFF</color>
+    <color name="porcelain_timer_idle">#8A857C</color>
+    <color name="porcelain_wave_unplayed">#CFCAC0</color>
+
+    <color name="porcelain_vermilion">#E04338</color>
+    <color name="porcelain_vermilion_coral">#EB6B5E</color>
+    <color name="porcelain_vermilion_soft">#FFF4F2</color>
+    <color name="porcelain_vermilion_border">#EDA8A1</color>
+    <color name="porcelain_picker_selected_bg">#88FFF4F2</color>
+    <color name="porcelain_picker_selected_sub">#A85B54</color>
+
+    <color name="porcelain_dark_btn">#242321</color>
+    <color name="porcelain_on_dark_btn">#FFFFFF</color>
+    <color name="on_accent_text">#FFFFFF</color>
+
+    <color name="porcelain_switch_track_off">#DED9CF</color>
+    <color name="porcelain_switch_thumb">#FFFFFF</color>
+
+    <color name="porcelain_ripple_neutral">#14242321</color>
+    <color name="porcelain_ripple_vermilion">#1AE04338</color>
+    <color name="porcelain_ripple_on_dark">#26FFFFFF</color>
+    <color name="porcelain_ripple_on_accent">#28FFFFFF</color>
+    <color name="porcelain_ripple_warn">#18E68A00</color>
+
+    <color name="porcelain_brand_mark_shadow">#18221E18</color>
+    <color name="porcelain_brand_mark_stroke">#C9C3B8</color>
+    <color name="porcelain_brand_mark_top">#FFFFFFFF</color>
+    <color name="porcelain_brand_mark_mid1">#FFFAF9F6</color>
+    <color name="porcelain_brand_mark_mid2">#FFECE9E2</color>
+    <color name="porcelain_brand_mark_bot">#FFE1DDD4</color>
+    <color name="porcelain_brand_mark_groove">#B4AEA4</color>
+
+    <color name="status_ready_green">#2FA84F</color>
+    <color name="status_warn_amber">#E68A00</color>
+    <color name="porcelain_warn_bg">#FDF7EC</color>
+    <color name="porcelain_warn_border">#EDD2A4</color>
+    <color name="porcelain_warn_text">#8C5808</color>
+</resources>

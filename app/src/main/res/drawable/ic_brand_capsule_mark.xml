@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="12dp"
+    android:height="24dp"
+    android:viewportWidth="12"
+    android:viewportHeight="24">
+
+    <path
+        android:fillColor="@color/porcelain_brand_mark_shadow"
+        android:pathData="M6,1.5A4.9,4.9 0 0,1 10.9,6.4V17.9A4.9,4.9 0 0,1 6,22.8A4.9,4.9 0 0,1 1.1,17.9V6.4A4.9,4.9 0 0,1 6,1.5Z" />
+
+    <path
+        android:pathData="M6,0.9A4.9,4.9 0 0,1 10.9,5.8V17.4A4.9,4.9 0 0,1 6,22.3A4.9,4.9 0 0,1 1.1,17.4V5.8A4.9,4.9 0 0,1 6,0.9Z"
+        android:strokeColor="@color/porcelain_brand_mark_stroke"
+        android:strokeWidth="0.65">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="10.2"
+                android:endY="22.0"
+                android:startX="1.8"
+                android:startY="1.0"
+                android:type="linear">
+                <item
+                    android:color="@color/porcelain_brand_mark_top"
+                    android:offset="0.0" />
+                <item
+                    android:color="@color/porcelain_brand_mark_mid1"
+                    android:offset="0.32" />
+                <item
+                    android:color="@color/porcelain_brand_mark_mid2"
+                    android:offset="0.82" />
+                <item
+                    android:color="@color/porcelain_brand_mark_bot"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M3.7,9.7V13.5"
+        android:strokeColor="@color/porcelain_brand_mark_groove"
+        android:strokeLineCap="round"
+        android:strokeWidth="0.95" />
+
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M8.3,9.7V13.5"
+        android:strokeColor="@color/porcelain_brand_mark_groove"
+        android:strokeLineCap="round"
+        android:strokeWidth="0.95" />
+
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M6.0,7.8V15.4"
+        android:strokeColor="@color/porcelain_vermilion"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.15" />
+</vector>

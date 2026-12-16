@@ -1,0 +1,86 @@
+name: Build ShiKe APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Android SDK & NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install NDK 26.3, CMake 3.22.1 & Build-Tools 35.0.0
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "ndk;26.3.11579264" "cmake;3.22.1" "build-tools;35.0.0"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run Unit Tests, Lint & Compile Debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest lintDebug assembleDebug --stacktrace
+
+      - name: Verify 16 KB APK & ELF Alignment
+        run: |
+          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 "$APK_PATH"
+          python3 - "$APK_PATH" <<'PY'
+          import struct, sys, zipfile
+
+          PAGE = 0x4000
+          PT_LOAD = 1
+          PT_GNU_RELRO = 0x6474e552
+
+          def check_elf64(name, data):
+              if data[:4] != b"\x7fELF" or data[4] != 2 or data[5] != 1:
+                  raise AssertionError(f"{name}: not little-endian ELF64")
+              e_phoff = struct.unpack_from("<Q", data, 32)[0]
+              e_phentsize, e_phnum = struct.unpack_from("<HH", data, 54)
+              loads = []
+              relro_end = None
+              for i in range(e_phnum):
+                  off = e_phoff + i * e_phentsize
+                  p_type, p_flags, p_offset, p_vaddr, _, p_filesz, p_memsz, p_align = struct.unpack_from("<IIQQQQQQ", data, off)
+                  if p_type == PT_LOAD:
+                      assert p_align >= PAGE, f"{name}: PT_LOAD[{i}] p_align={hex(p_align)} < 0x4000"
+                      assert (p_offset % PAGE) == (p_vaddr % PAGE), f"{name}: PT_LOAD[{i}] offset/vaddr mod 16K mismatch"
+                      vstart = p_vaddr & ~(PAGE - 1)
+                      vend = (p_vaddr + p_memsz + PAGE - 1) & ~(PAGE - 1)
+                      for ps, pe in loads:
+                          assert vend <= ps or vstart >= pe, f"{name}: PT_LOAD[{i}] overlaps 16K virtual page"
+                      loads.append((vstart, vend))
+                  elif p_type == PT_GNU_RELRO:
+                      relro_end = p_vaddr + p_memsz
+              assert loads, f"{name}: no PT_LOAD segments"
+              if relro_end is not None:
+                  assert (relro_end % PAGE) == 0, f"{name}: PT_GNU_RELRO end {hex(relro_end)} not 16K aligned"
+              print(f"OK: {name} ({len(loads)} PT_LOAD segments, 16K aligned)")
+
+          with zipfile.ZipFile(sys.argv[1]) as zf:
+              sos = [n for n in zf.namelist() if n.endswith(".so")]
+              assert sos, "No .so files found in APK"
+              for so in sorted(sos):
+                  info = zf.getinfo(so)
+                  assert info.compress_type == zipfile.ZIP_STORED, f"{so} is compressed"
+                  check_elf64(so, zf.read(so))
+          PY
+
+      - name: Upload ShiKe APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShiKe-V1.0-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
