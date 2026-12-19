@@ -1,7 +1,10 @@
 package com.shike.rec
 
 import android.accessibilityservice.AccessibilityService
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
@@ -10,12 +13,14 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
+import androidx.core.content.ContextCompat
 
 class VolumeKeyAccessibilityService : AccessibilityService() {
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private var keyWakeLock: PowerManager.WakeLock? = null
     private var pendingBridgeFallbackCheck: Runnable? = null
+    private var isScreenReceiverRegistered = false
 
     private val scheduler = object : KeyEventTriggerEngine.Scheduler {
         override fun postDelayed(delayMs: Long, action: () -> Unit): KeyEventTriggerEngine.Cancellable {
@@ -41,29 +46,66 @@ class VolumeKeyAccessibilityService : AccessibilityService() {
                 releaseShortKeyWakeLock()
             }
         },
-        shouldTriggerNow = { ShiKePrefs.isVolumeKeyEnabled(this) && !isInCallOrRinging() }
+        shouldTriggerNow = { ShiKePrefs.isVolumeKeyEnabled(this) && !isInCallOrRinging() },
+        onComboWaitingChanged = { waiting, windowMs ->
+            if (waiting) {
+                acquireShortKeyWakeLock(windowMs + 500L)
+            } else {
+                releaseShortKeyWakeLock()
+            }
+        }
     )
 
-    override fun onKeyEvent(event: KeyEvent): Boolean {
-        val keyCode = event.keyCode
-        if (keyCode != KeyEvent.KEYCODE_VOLUME_UP && keyCode != KeyEvent.KEYCODE_VOLUME_DOWN) {
-            return false
+    private val screenEventReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            val action = intent?.action ?: return
+            if (action == Intent.ACTION_SCREEN_OFF || action == Intent.ACTION_SCREEN_ON) {
+                triggerEngine.onPowerSignal(currentTriggerConfig())
+            }
         }
+    }
 
-        val config = KeyEventTriggerEngine.Config(
+    override fun onCreate() {
+        super.onCreate()
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_SCREEN_ON)
+        }
+        ContextCompat.registerReceiver(
+            this,
+            screenEventReceiver,
+            filter,
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        isScreenReceiverRegistered = true
+    }
+
+    private fun currentTriggerConfig(): KeyEventTriggerEngine.Config =
+        KeyEventTriggerEngine.Config(
             enabled = ShiKePrefs.isVolumeKeyEnabled(this),
             mode = ShiKePrefs.getTriggerMode(this),
             longPressThresholdMs = ShiKePrefs.getLongPressThresholdMs(this),
-            inCallOrRinging = isInCallOrRinging()
+            inCallOrRinging = isInCallOrRinging(),
+            comboWindowMs = ShiKePrefs.getComboWindowMs(this)
         )
 
-        return triggerEngine.onKeyEvent(
+    override fun onKeyEvent(event: KeyEvent): Boolean {
+        val keyCode = event.keyCode
+        if (keyCode != KeyEvent.KEYCODE_VOLUME_UP &&
+            keyCode != KeyEvent.KEYCODE_VOLUME_DOWN &&
+            keyCode != KeyEvent.KEYCODE_POWER
+        ) {
+            return false
+        }
+
+        val handled = triggerEngine.onKeyEvent(
             action = event.action,
             keyCode = keyCode,
             repeatCount = event.repeatCount,
             isCanceled = event.isCanceled,
-            config = config
+            config = currentTriggerConfig()
         )
+        return if (keyCode == KeyEvent.KEYCODE_POWER) false else handled
     }
 
     private fun isInCallOrRinging(): Boolean {
@@ -103,7 +145,7 @@ class VolumeKeyAccessibilityService : AccessibilityService() {
             AudioRecorderService.showRecoveryNotification(
                 context = this,
                 title = "拾刻缺少麦克风权限",
-                message = "请点击进入首页授权麦克风后再使用音量键快捷记录。",
+                message = "请点击进入首页授权麦克风后再使用物理按键快捷记录。",
                 targetActivity = MainActivity::class.java
             )
             return
@@ -196,6 +238,10 @@ class VolumeKeyAccessibilityService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        if (isScreenReceiverRegistered) {
+            runCatching { unregisterReceiver(screenEventReceiver) }
+            isScreenReceiverRegistered = false
+        }
         triggerEngine.reset()
         cancelPendingBridgeFallback()
         releaseShortKeyWakeLock()

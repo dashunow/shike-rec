@@ -25,7 +25,7 @@ import com.google.android.material.materialswitch.MaterialSwitch
 
 /**
  * 设置页六大极简折叠模块控制器：
- * 环境体检、存储目录、降噪与增益、采集标准、音量键快捷、关于拾刻。
+ * 环境体检、存储目录、降噪与增益、采集标准、物理按键快捷、关于拾刻。
  */
 internal class SettingsSectionsController(
     private val activity: Activity,
@@ -84,13 +84,16 @@ internal class SettingsSectionsController(
     private lateinit var tvHardwareCapabilities: TextView
     private lateinit var rgMicProfile: RadioGroup
 
-    // 模块 5：音量键快捷
+    // 模块 5：物理按键快捷
     private lateinit var headerGesture: LinearLayout
     private lateinit var tvGestureHeaderSummary: TextView
     private lateinit var arrowGesture: ImageView
     private lateinit var contentGesture: LinearLayout
     private lateinit var switchVolumeKey: MaterialSwitch
     private lateinit var rgTriggerMode: RadioGroup
+    private lateinit var tvTriggerModeHint: TextView
+    private lateinit var layoutComboWindow: LinearLayout
+    private lateinit var rgComboWindow: RadioGroup
     private lateinit var layoutLongPressThreshold: LinearLayout
     private lateinit var rgLongPressThreshold: RadioGroup
     private lateinit var switchVibration: MaterialSwitch
@@ -114,6 +117,7 @@ internal class SettingsSectionsController(
     private var userToggledPermissions = false
     private var cachedHardwareInfo: MicHardwareInfo? = null
     private var isSyncingNoiseControls = false
+    private var isSyncingGestureControls = false
     private var lastNonOffNoiseLevel: NoiseReductionLevel = NoiseReductionLevel.STRONG
 
     fun bindViews(root: View) {
@@ -170,6 +174,9 @@ internal class SettingsSectionsController(
         contentGesture = root.findViewById(R.id.contentGesture)
         switchVolumeKey = root.findViewById(R.id.switchVolumeKey)
         rgTriggerMode = root.findViewById(R.id.rgTriggerMode)
+        tvTriggerModeHint = root.findViewById(R.id.tvTriggerModeHint)
+        layoutComboWindow = root.findViewById(R.id.layoutComboWindow)
+        rgComboWindow = root.findViewById(R.id.rgComboWindow)
         layoutLongPressThreshold = root.findViewById(R.id.layoutLongPressThreshold)
         rgLongPressThreshold = root.findViewById(R.id.rgLongPressThreshold)
         switchVibration = root.findViewById(R.id.switchVibration)
@@ -429,27 +436,44 @@ internal class SettingsSectionsController(
 
         switchVolumeKey.isChecked = ShiKePrefs.isVolumeKeyEnabled(activity)
         switchVolumeKey.setOnCheckedChangeListener { _, isChecked ->
+            if (isSyncingGestureControls) return@setOnCheckedChangeListener
             ShiKePrefs.setVolumeKeyEnabled(activity, isChecked)
             refreshGestureHeaderSummary()
         }
 
         val currentMode = ShiKePrefs.getTriggerMode(activity)
-        val conciseTriggerLabels = listOf(
-            TriggerMode.VOLUME_UP_DOUBLE_PRESS to "双击上键（推荐）",
-            TriggerMode.VOLUME_UP_LONG_PRESS to "长按上键",
-            TriggerMode.VOLUME_DOWN_LONG_PRESS to "长按下键",
-            TriggerMode.VOLUME_DOWN_DOUBLE_PRESS to "双击下键"
+        val triggerOptions = listOf(
+            TriggerMode.VOLUME_UP_DOUBLE_PRESS to "双击音量上键（推荐）",
+            TriggerMode.VOLUME_UP_POWER_COMBO to "音量上键 + 电源键（组合键）",
+            TriggerMode.VOLUME_DOWN_POWER_COMBO to "音量下键 + 电源键（组合键）",
+            TriggerMode.VOLUME_UP_DOWN_COMBO to "音量上键 + 音量下键（组合键）",
+            TriggerMode.VOLUME_UP_LONG_PRESS to "长按音量上键",
+            TriggerMode.VOLUME_DOWN_LONG_PRESS to "长按音量下键",
+            TriggerMode.VOLUME_DOWN_DOUBLE_PRESS to "双击音量下键"
         )
         bindRadioGroup(
             group = rgTriggerMode,
-            options = conciseTriggerLabels,
-            selectedValue = currentMode
+            options = triggerOptions,
+            selectedValue = currentMode,
+            guard = { isSyncingGestureControls }
         ) { selected ->
             ShiKePrefs.setTriggerMode(activity, selected)
-            updateThresholdVisibility(selected)
+            updateTriggerDetailControls(selected)
             refreshGestureHeaderSummary()
         }
-        updateThresholdVisibility(currentMode)
+        updateTriggerDetailControls(currentMode)
+
+        val comboWindows = listOf(400L to "400ms", 600L to "600ms", 900L to "900ms")
+        bindRadioGroup(
+            group = rgComboWindow,
+            options = comboWindows,
+            selectedValue = ShiKePrefs.getComboWindowMs(activity),
+            padStartDp = 6,
+            padEndDp = 16,
+            guard = { isSyncingGestureControls }
+        ) { ms ->
+            ShiKePrefs.setComboWindowMs(activity, ms)
+        }
 
         val thresholds = listOf(500L to "500ms", 600L to "600ms", 800L to "800ms")
         bindRadioGroup(
@@ -457,13 +481,15 @@ internal class SettingsSectionsController(
             options = thresholds,
             selectedValue = ShiKePrefs.getLongPressThresholdMs(activity),
             padStartDp = 6,
-            padEndDp = 16
+            padEndDp = 16,
+            guard = { isSyncingGestureControls }
         ) { ms ->
             ShiKePrefs.setLongPressThresholdMs(activity, ms)
         }
 
         switchVibration.isChecked = ShiKePrefs.isVibrationEnabled(activity)
         switchVibration.setOnCheckedChangeListener { _, isChecked ->
+            if (isSyncingGestureControls) return@setOnCheckedChangeListener
             ShiKePrefs.setVibrationEnabled(activity, isChecked)
             refreshGestureHeaderSummary()
         }
@@ -551,6 +577,19 @@ internal class SettingsSectionsController(
         } finally {
             isSyncingNoiseControls = false
         }
+
+        val currentMode = ShiKePrefs.getTriggerMode(activity)
+        isSyncingGestureControls = true
+        try {
+            switchVolumeKey.isChecked = ShiKePrefs.isVolumeKeyEnabled(activity)
+            switchVibration.isChecked = ShiKePrefs.isVibrationEnabled(activity)
+            checkRadioByTag(rgTriggerMode, currentMode)
+            checkRadioByTag(rgLongPressThreshold, ShiKePrefs.getLongPressThresholdMs(activity))
+            checkRadioByTag(rgComboWindow, ShiKePrefs.getComboWindowMs(activity))
+            updateTriggerDetailControls(currentMode)
+        } finally {
+            isSyncingGestureControls = false
+        }
     }
 
     private fun refreshNoiseHeaderSummary() {
@@ -573,13 +612,7 @@ internal class SettingsSectionsController(
         val enabled = ShiKePrefs.isVolumeKeyEnabled(activity)
         val mode = ShiKePrefs.getTriggerMode(activity)
         val vib = if (ShiKePrefs.isVibrationEnabled(activity)) "震动" else "静音"
-        val modeShort = when (mode) {
-            TriggerMode.VOLUME_UP_DOUBLE_PRESS -> "双击上键"
-            TriggerMode.VOLUME_UP_LONG_PRESS -> "长按上键"
-            TriggerMode.VOLUME_DOWN_LONG_PRESS -> "长按下键"
-            TriggerMode.VOLUME_DOWN_DOUBLE_PRESS -> "双击下键"
-        }
-        tvGestureHeaderSummary.text = if (enabled) "$modeShort · $vib" else "已关闭 · $vib"
+        tvGestureHeaderSummary.text = if (enabled) "${mode.shortLabel} · $vib" else "已关闭 · $vib"
     }
 
     private fun renderHardwareInspection(hw: MicHardwareInfo, profile: MicCaptureProfile) {
@@ -595,8 +628,24 @@ internal class SettingsSectionsController(
         }
     }
 
-    private fun updateThresholdVisibility(mode: TriggerMode) {
-        layoutLongPressThreshold.visibility = if (mode.isDoublePress) View.GONE else View.VISIBLE
+    private fun updateTriggerDetailControls(mode: TriggerMode) {
+        layoutLongPressThreshold.visibility = if (mode.isLongPress) View.VISIBLE else View.GONE
+        layoutComboWindow.visibility = if (mode.isCombo) View.VISIBLE else View.GONE
+        val hintText = when (mode) {
+            TriggerMode.VOLUME_UP_POWER_COMBO ->
+                "按住音量上键后短按电源键（或判定窗口内先后按下）即可盲录；部分机型同按可能唤出电源菜单或语音助手，若受影响可改用「音量上键 + 音量下键」。"
+            TriggerMode.VOLUME_DOWN_POWER_COMBO ->
+                "按住音量下键后短按电源键（或判定窗口内先后按下）即可盲录；部分机型同按会触发系统截屏，若受影响可改用「音量上键 + 电源键」或「音量上键 + 音量下键」。"
+            TriggerMode.VOLUME_UP_DOWN_COMBO ->
+                "同时按下音量上键和下键（或一体音量键极速先后轻按）即可盲录；不触发锁屏与截屏，推荐黑屏盲操使用。"
+            else -> null
+        }
+        if (hintText != null) {
+            tvTriggerModeHint.text = hintText
+            tvTriggerModeHint.visibility = View.VISIBLE
+        } else {
+            tvTriggerModeHint.visibility = View.GONE
+        }
     }
 
     private fun applyPorcelainSwitchTint(sw: MaterialSwitch) {

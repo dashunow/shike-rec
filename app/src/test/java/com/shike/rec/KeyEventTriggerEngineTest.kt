@@ -37,7 +37,8 @@ class KeyEventTriggerEngineTest {
 
     private fun newHarness(
         onWaitingChanged: (Boolean, Long) -> Unit = { _, _ -> },
-        shouldTriggerNow: () -> Boolean = { true }
+        shouldTriggerNow: () -> Boolean = { true },
+        onComboWaitingChanged: (Boolean, Long) -> Unit = { _, _ -> }
     ): Triple<KeyEventTriggerEngine, FakeScheduler, MutableList<String>> {
         val scheduler = FakeScheduler()
         val events = mutableListOf<String>()
@@ -47,7 +48,8 @@ class KeyEventTriggerEngineTest {
             onTrigger = { events.add("TRIGGER") },
             onSinglePressFallback = { keyCode -> events.add("FALLBACK:$keyCode") },
             onLongPressWaitingChanged = onWaitingChanged,
-            shouldTriggerNow = shouldTriggerNow
+            shouldTriggerNow = shouldTriggerNow,
+            onComboWaitingChanged = onComboWaitingChanged
         )
         return Triple(engine, scheduler, events)
     }
@@ -246,5 +248,247 @@ class KeyEventTriggerEngineTest {
         scheduler.advanceBy(600L)
         assertTrue(events.isEmpty())
         assertEquals(listOf(true to 600L, false to 0L), waitingCallbacks)
+    }
+
+    @Test
+    fun volumePairCombo_simultaneousBothOrders_triggersAndBalancesEvents() {
+        val (engine, scheduler, events) = newHarness()
+        val cfg = KeyEventTriggerEngine.Config(
+            enabled = true,
+            mode = TriggerMode.VOLUME_UP_DOWN_COMBO,
+            comboWindowMs = 600L
+        )
+
+        // 1) 上键先按 + 下键同按：上键 DOWN/UP 均放行，下键 DOWN/repeat/UP 均平衡吞掉
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP, 0, false, cfg))
+        scheduler.advanceBy(80L)
+        assertTrue(engine.onKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_DOWN, 0, false, cfg))
+        assertTrue(engine.onKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_DOWN, 1, false, cfg))
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_VOLUME_UP, 0, false, cfg))
+        assertTrue(engine.onKeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_VOLUME_DOWN, 0, false, cfg))
+        assertEquals(listOf("TRIGGER"), events)
+
+        // 冷却后反向：下键先按 + 上键同按
+        scheduler.advanceBy(1000L)
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_DOWN, 0, false, cfg))
+        scheduler.advanceBy(120L)
+        assertTrue(engine.onKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP, 0, false, cfg))
+        assertTrue(engine.onKeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_VOLUME_UP, 0, false, cfg))
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_VOLUME_DOWN, 0, false, cfg))
+        assertEquals(listOf("TRIGGER", "TRIGGER"), events)
+    }
+
+    @Test
+    fun volumePairCombo_quickSequentialRock_triggersWithin350ms_andIgnoresSlowOrRepeatedVolumeAdjust() {
+        val (engine, scheduler, events) = newHarness()
+        val cfg = KeyEventTriggerEngine.Config(
+            enabled = true,
+            mode = TriggerMode.VOLUME_UP_DOWN_COMBO,
+            comboWindowMs = 900L
+        )
+
+        // 1) 一体跷跷板音量键：轻按上键抬起后 200ms (<= 350ms) 按下下键，应触发
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP, 0, false, cfg))
+        scheduler.advanceBy(80L)
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_VOLUME_UP, 0, false, cfg))
+        scheduler.advanceBy(200L)
+        assertTrue(engine.onKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_DOWN, 0, false, cfg))
+        assertTrue(engine.onKeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_VOLUME_DOWN, 0, false, cfg))
+        assertEquals(listOf("TRIGGER"), events)
+
+        // 2) 超过 350ms 慢速先后按上->下（即使 comboWindowMs = 900ms），不应误触发
+        scheduler.advanceBy(1000L)
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP, 0, false, cfg))
+        scheduler.advanceBy(80L)
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_VOLUME_UP, 0, false, cfg))
+        scheduler.advanceBy(400L)
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_DOWN, 0, false, cfg))
+        scheduler.advanceBy(80L)
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_VOLUME_DOWN, 0, false, cfg))
+        assertEquals(listOf("TRIGGER"), events)
+
+        // 3) 按住上键产生 repeatCount > 0（连续调音量）后再按下键，不应误触发
+        scheduler.advanceBy(1000L)
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP, 0, false, cfg))
+        scheduler.advanceBy(100L)
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP, 1, false, cfg))
+        scheduler.advanceBy(50L)
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_DOWN, 0, false, cfg))
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_VOLUME_DOWN, 0, false, cfg))
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_VOLUME_UP, 0, false, cfg))
+        assertEquals(listOf("TRIGGER"), events)
+
+        // 4) 首击抬起被取消 (isCanceled = true)，不应记录为有效前导键
+        scheduler.advanceBy(1000L)
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP, 0, false, cfg))
+        scheduler.advanceBy(80L)
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_VOLUME_UP, 0, true, cfg))
+        scheduler.advanceBy(100L)
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_DOWN, 0, false, cfg))
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_VOLUME_DOWN, 0, false, cfg))
+        assertEquals(listOf("TRIGGER"), events)
+    }
+
+    @Test
+    fun volumePowerCombo_volumeFirstThenPowerSignal_triggersForUpAndDownModes() {
+        val (engine, scheduler, events) = newHarness()
+        val upCfg = KeyEventTriggerEngine.Config(
+            enabled = true,
+            mode = TriggerMode.VOLUME_UP_POWER_COMBO,
+            comboWindowMs = 600L
+        )
+        val downCfg = KeyEventTriggerEngine.Config(
+            enabled = true,
+            mode = TriggerMode.VOLUME_DOWN_POWER_COMBO,
+            comboWindowMs = 600L
+        )
+
+        // 1) 上键+电源：忽视下键
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_DOWN, 0, false, upCfg))
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_VOLUME_DOWN, 0, false, upCfg))
+        assertFalse(engine.onPowerSignal(upCfg))
+        assertTrue(events.isEmpty())
+
+        // 2) 上键+电源：按住上键时收到亮/灭屏信号
+        scheduler.advanceBy(1000L)
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP, 0, false, upCfg))
+        scheduler.advanceBy(150L)
+        assertTrue(engine.onPowerSignal(upCfg))
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_VOLUME_UP, 0, false, upCfg))
+        assertEquals(listOf("TRIGGER"), events)
+
+        // 3) 上键+电源：短按上键抬起后窗口内收到亮/灭屏信号
+        scheduler.advanceBy(1000L)
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP, 0, false, upCfg))
+        scheduler.advanceBy(80L)
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_VOLUME_UP, 0, false, upCfg))
+        scheduler.advanceBy(250L)
+        assertTrue(engine.onPowerSignal(upCfg))
+        assertEquals(listOf("TRIGGER", "TRIGGER"), events)
+
+        // 4) 下键+电源：忽视上键，按住下键后收到信号触发
+        scheduler.advanceBy(1000L)
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP, 0, false, downCfg))
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_VOLUME_UP, 0, false, downCfg))
+        assertFalse(engine.onPowerSignal(downCfg))
+        assertEquals(2, events.size)
+
+        scheduler.advanceBy(1000L)
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_DOWN, 0, false, downCfg))
+        scheduler.advanceBy(120L)
+        assertTrue(engine.onPowerSignal(downCfg))
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_VOLUME_DOWN, 0, false, downCfg))
+        assertEquals(3, events.size)
+    }
+
+    @Test
+    fun volumePowerCombo_powerSignalFirstThenVolume_triggersAndSwallowsVolume() {
+        val comboWaiting = mutableListOf<Pair<Boolean, Long>>()
+        val (engine, scheduler, events) = newHarness(
+            onComboWaitingChanged = { waiting, window -> comboWaiting.add(waiting to window) }
+        )
+        val cfg = KeyEventTriggerEngine.Config(
+            enabled = true,
+            mode = TriggerMode.VOLUME_UP_POWER_COMBO,
+            comboWindowMs = 600L
+        )
+
+        // 1) 电源信号先到达，等待窗口内按上键 -> 触发并平衡吞掉音量上键
+        assertFalse(engine.onPowerSignal(cfg))
+        assertEquals(listOf(true to 600L), comboWaiting)
+        scheduler.advanceBy(200L)
+        assertTrue(engine.onKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP, 0, false, cfg))
+        assertTrue(engine.onKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP, 1, false, cfg))
+        assertTrue(engine.onKeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_VOLUME_UP, 0, false, cfg))
+        assertEquals(listOf("TRIGGER"), events)
+        assertEquals(listOf(true to 600L, false to 0L), comboWaiting)
+
+        // 2) 电源信号先到达但超过判定窗口 -> 自动释放唤醒锁，后续按上键不触发
+        scheduler.advanceBy(1000L)
+        comboWaiting.clear()
+        assertFalse(engine.onPowerSignal(cfg))
+        assertEquals(listOf(true to 600L), comboWaiting)
+        scheduler.advanceBy(650L)
+        assertEquals(listOf(true to 600L, false to 0L), comboWaiting)
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP, 0, false, cfg))
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_VOLUME_UP, 0, false, cfg))
+        assertEquals(listOf("TRIGGER"), events)
+    }
+
+    @Test
+    fun volumePowerCombo_directKeycodePower_neverSwallowed_andDeduplicatesFollowingScreenBroadcast() {
+        val (engine, scheduler, events) = newHarness()
+        val cfg = KeyEventTriggerEngine.Config(
+            enabled = true,
+            mode = TriggerMode.VOLUME_DOWN_POWER_COMBO,
+            comboWindowMs = 600L
+        )
+
+        // 按下音量下键后直接收到 KEYCODE_POWER -> 触发一次，且电源键事件本身必须返回 false
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_DOWN, 0, false, cfg))
+        scheduler.advanceBy(100L)
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_POWER, 0, false, cfg))
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_POWER, 0, false, cfg))
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_VOLUME_DOWN, 0, false, cfg))
+        assertEquals(listOf("TRIGGER"), events)
+
+        // 100ms 后 (<= 250ms 去重窗口) 紧随的系统亮/灭屏广播必须被去重，不能双触发也不能重新挂载等待状态
+        scheduler.advanceBy(100L)
+        assertFalse(engine.onPowerSignal(cfg))
+        assertEquals(listOf("TRIGGER"), events)
+
+        // 即使冷却结束后，刚触发过的电源广播也未重新挂载；若在冷却外按音量下键不会误触发
+        scheduler.advanceBy(1000L)
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_DOWN, 0, false, cfg))
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_VOLUME_DOWN, 0, false, cfg))
+        assertEquals(listOf("TRIGGER"), events)
+    }
+
+    @Test
+    fun volumePowerCombo_respectsCooldown_inCallBlocking_andModeSwitchReset() {
+        val comboWaiting = mutableListOf<Pair<Boolean, Long>>()
+        val (engine, scheduler, events) = newHarness(
+            onComboWaitingChanged = { waiting, window -> comboWaiting.add(waiting to window) }
+        )
+        val powerCfg = KeyEventTriggerEngine.Config(
+            enabled = true,
+            mode = TriggerMode.VOLUME_UP_POWER_COMBO,
+            comboWindowMs = 600L,
+            cooldownMs = 800L
+        )
+        val pairCfg = KeyEventTriggerEngine.Config(
+            enabled = true,
+            mode = TriggerMode.VOLUME_UP_DOWN_COMBO,
+            comboWindowMs = 600L,
+            cooldownMs = 800L
+        )
+
+        // 1) 正常触发后处于 800ms 冷却期，电源信号不得提前触发或挂起等待
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP, 0, false, powerCfg))
+        scheduler.advanceBy(100L)
+        assertTrue(engine.onPowerSignal(powerCfg))
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_VOLUME_UP, 0, false, powerCfg))
+        assertEquals(1, events.size)
+
+        scheduler.advanceBy(200L)
+        comboWaiting.clear()
+        assertFalse(engine.onPowerSignal(powerCfg))
+        assertTrue(comboWaiting.isEmpty())
+        assertEquals(1, events.size)
+
+        // 2) 通话中全部放行并复位残留组合状态
+        scheduler.advanceBy(1000L)
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP, 0, false, powerCfg))
+        assertFalse(engine.onPowerSignal(powerCfg.copy(inCallOrRinging = true)))
+        assertEquals(1, events.size)
+        // 通话结束立即来电源信号也不得利用通话前残留的上键触发
+        assertFalse(engine.onPowerSignal(powerCfg))
+        assertEquals(1, events.size)
+
+        // 3) 切换模式会强制复位活跃手势状态
+        scheduler.advanceBy(1000L)
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP, 0, false, powerCfg))
+        assertFalse(engine.onKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_DOWN, 0, false, pairCfg))
+        assertEquals(1, events.size)
     }
 }

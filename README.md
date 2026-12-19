@@ -1,11 +1,11 @@
-# 拾刻 ShiKe V1.1.2 · 极简本地录音与离线降噪工具
+# 拾刻 ShiKe V1.2 · 极简本地录音与离线降噪工具
 
-![拾刻 ShiKe V1.1.2 横版总览](docs/images/shike-hero-banner.png)
+![拾刻 ShiKe V1.2 横版总览](docs/images/shike-hero-banner.png)
 
 **拾刻（ShiKe，包名 `com.shike.rec`）** 是一款面向 Android 9–15（API 28–35，`arm64-v8a`）的极简本地音频记录与离线降噪工具。完全免费开源，无广告、无内购、无任何联网权限。
 
 - **项目主页**：[https://github.com/dashunow/shike-rec](https://github.com/dashunow/shike-rec)
-- **安装包下载**：前往 [Releases](https://github.com/dashunow/shike-rec/releases) 下载 `ShiKe-V1.1.2.apk`
+- **安装包下载**：前往 [Releases](https://github.com/dashunow/shike-rec/releases) 下载 `ShiKe-V1.2.apk`
 
 ---
 
@@ -26,9 +26,9 @@
 ![拾刻 ShiKe 核心工作流与本地隐私架构](docs/images/shike-workflow-bento.png)
 
 ### 1. 多入口无感盲录（无需亮屏解锁）
-- **物理音量键盲操**：默认支持**双击音量上键**直接开始或结束录音，指尖轻震一下确认，不弹窗、不发提示音；单击与长按仍正常调节系统音量，互不干扰。
+- **物理按键与组合键盲操（V1.2 新增组合键）**：默认支持**双击音量上键**直接开始或结束录音；在「设置 → 物理按键快捷」中可切换为**音量上键 + 电源键**、**音量下键 + 电源键**、**音量上键 + 音量下键**（推荐无系统冲突）以及长按/双击音量键，并支持自定义组合键判定窗口（`400ms` / `600ms` / `900ms`）。电源组合键同时兼容直接 `KEYCODE_POWER` 与系统亮/灭屏广播（`ACTION_SCREEN_ON/OFF`）防重复触发，指尖轻震一下确认，不弹窗、不发提示音。
 - **系统级快捷入口**：支持下拉控制中心「**快速记录**」磁贴，以及桌面长按应用图标呼出的「**一键记录**」快捷方式。
-- **克制的无障碍服务**：按键监听服务硬编码 `canRetrieveWindowContent="false"`，仅监听物理音量键事件，不读取任何屏幕内容。
+- **克制的无障碍服务**：按键监听服务硬编码 `canRetrieveWindowContent="false"`，仅监听物理音量键与电源组合键事件，不读取任何屏幕内容。
 
 ### 2. 远场拾音 + C++ 实时降噪 + 离线 AI 精修
 - **原生 C/C++ 实时声学引擎（`libshike_audio.so`）**：内置 **WebRTC NS / AGC**、二阶高通滤波与 **Xiph RNNoise**，提供 `强降噪`（默认）、`标准`、`轻降噪`、`原声` 四档，以及 `自适应`、`远场会议`（广角拾音防吞弱音）、`近场` 三种拾音模式，支持最高 48kHz 双麦高音质采样（输出 M4A / WAV）。
@@ -56,7 +56,7 @@
 
 ## 本地构建与验证
 
-- **构建规格**：`applicationId = "com.shike.rec"`，`versionCode = 3`，`versionName = "1.1.2"`，`minSdk = 28`，`targetSdk = 35`，ABI 仅保留 `arm64-v8a`（原生 `.so` 与 APK 均已适配 Android 15 `16 KB` 页面对齐）。
+- **构建规格**：`applicationId = "com.shike.rec"`，`versionCode = 4`，`versionName = "1.2"`，`minSdk = 28`，`targetSdk = 35`，ABI 仅保留 `arm64-v8a`（原生 `.so` 与 APK 均已适配 Android 15 `16 KB` 页面对齐）。
 - **环境依赖**：JDK 17、Android SDK 35、NDK `26.3.11579264`、CMake `3.22.1`。
 - **测试、Lint 与打包命令**：
   ```bash

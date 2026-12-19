@@ -4,31 +4,70 @@ import android.content.Context
 import android.net.Uri
 import android.view.KeyEvent
 
+enum class TriggerKind {
+    DOUBLE_PRESS,
+    LONG_PRESS,
+    VOLUME_PAIR_COMBO,
+    VOLUME_POWER_COMBO
+}
+
 enum class TriggerMode(
     val label: String,
+    val shortLabel: String,
     val keyCode: Int,
-    val isDoublePress: Boolean
+    val kind: TriggerKind
 ) {
     VOLUME_UP_DOUBLE_PRESS(
         label = "双击音量上键（推荐 · 不影响长按调音量）",
+        shortLabel = "双击上键",
         keyCode = KeyEvent.KEYCODE_VOLUME_UP,
-        isDoublePress = true
+        kind = TriggerKind.DOUBLE_PRESS
+    ),
+    VOLUME_UP_POWER_COMBO(
+        label = "音量上键 + 电源键（组合键）",
+        shortLabel = "上键+电源",
+        keyCode = KeyEvent.KEYCODE_VOLUME_UP,
+        kind = TriggerKind.VOLUME_POWER_COMBO
+    ),
+    VOLUME_DOWN_POWER_COMBO(
+        label = "音量下键 + 电源键（组合键）",
+        shortLabel = "下键+电源",
+        keyCode = KeyEvent.KEYCODE_VOLUME_DOWN,
+        kind = TriggerKind.VOLUME_POWER_COMBO
+    ),
+    VOLUME_UP_DOWN_COMBO(
+        label = "音量上键 + 音量下键（组合键 · 无系统冲突）",
+        shortLabel = "上键+下键",
+        keyCode = KeyEvent.KEYCODE_VOLUME_UP,
+        kind = TriggerKind.VOLUME_PAIR_COMBO
     ),
     VOLUME_UP_LONG_PRESS(
         label = "长按音量上键",
+        shortLabel = "长按上键",
         keyCode = KeyEvent.KEYCODE_VOLUME_UP,
-        isDoublePress = false
+        kind = TriggerKind.LONG_PRESS
     ),
     VOLUME_DOWN_LONG_PRESS(
         label = "长按音量下键",
+        shortLabel = "长按下键",
         keyCode = KeyEvent.KEYCODE_VOLUME_DOWN,
-        isDoublePress = false
+        kind = TriggerKind.LONG_PRESS
     ),
     VOLUME_DOWN_DOUBLE_PRESS(
         label = "双击音量下键",
+        shortLabel = "双击下键",
         keyCode = KeyEvent.KEYCODE_VOLUME_DOWN,
-        isDoublePress = true
-    )
+        kind = TriggerKind.DOUBLE_PRESS
+    );
+
+    val isDoublePress: Boolean
+        get() = kind == TriggerKind.DOUBLE_PRESS
+
+    val isLongPress: Boolean
+        get() = kind == TriggerKind.LONG_PRESS
+
+    val isCombo: Boolean
+        get() = kind == TriggerKind.VOLUME_PAIR_COMBO || kind == TriggerKind.VOLUME_POWER_COMBO
 }
 
 enum class NoiseReductionLevel(
@@ -113,6 +152,7 @@ object ShiKePrefs {
     private const val KEY_VOLUME_KEY_ENABLED = "volume_key_enabled"
     private const val KEY_TRIGGER_MODE = "trigger_mode"
     private const val KEY_LONG_PRESS_MS = "long_press_threshold_ms"
+    private const val KEY_COMBO_WINDOW_MS = "combo_window_ms"
     private const val KEY_MIC_PROFILE = "mic_profile"
     private const val KEY_VIBRATION_ENABLED = "vibration_enabled"
     private const val KEY_NOISE_REDUCTION_LEVEL = "noise_reduction_level"
@@ -127,6 +167,8 @@ object ShiKePrefs {
 
     private const val LONG_PRESS_MIN_MS = 350L
     private const val LONG_PRESS_MAX_MS = 1500L
+    private const val COMBO_WINDOW_MIN_MS = 300L
+    private const val COMBO_WINDOW_MAX_MS = 1200L
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
@@ -166,6 +208,13 @@ object ShiKePrefs {
 
     fun setLongPressThresholdMs(context: Context, thresholdMs: Long) {
         prefs(context).edit().putLong(KEY_LONG_PRESS_MS, thresholdMs.coerceIn(LONG_PRESS_MIN_MS, LONG_PRESS_MAX_MS)).apply()
+    }
+
+    fun getComboWindowMs(context: Context): Long =
+        prefs(context).getLong(KEY_COMBO_WINDOW_MS, 600L).coerceIn(COMBO_WINDOW_MIN_MS, COMBO_WINDOW_MAX_MS)
+
+    fun setComboWindowMs(context: Context, windowMs: Long) {
+        prefs(context).edit().putLong(KEY_COMBO_WINDOW_MS, windowMs.coerceIn(COMBO_WINDOW_MIN_MS, COMBO_WINDOW_MAX_MS)).apply()
     }
 
     fun getMicProfile(context: Context): MicCaptureProfile =

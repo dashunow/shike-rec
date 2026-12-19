@@ -4,7 +4,7 @@
     <string name="app_title_header">拾刻</string>
     <string name="settings_title">设置与列表</string>
     <string name="accessibility_service_label">拾刻快捷按键</string>
-    <string name="accessibility_shike_desc">仅监听物理音量键快捷手势，用于亮屏/锁屏快速开始或结束本地记录，不读取任何屏幕内容。</string>
+    <string name="accessibility_shike_desc">仅监听物理音量键与电源组合键快捷手势，用于亮屏/锁屏快速开始或结束本地记录，不读取任何屏幕内容。</string>
     <string name="tile_label">快速记录</string>
     <string name="shortcut_toggle_short">一键记录</string>
     <string name="shortcut_toggle_long">快速开始或结束记录</string>
