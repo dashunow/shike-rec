@@ -12,15 +12,80 @@ import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.SeekBar
 import androidx.core.content.ContextCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
+ * Pure-Kotlin scrub state machine for waveform seeking.
+ * Distinguishes commit (`ACTION_UP`) from cancellation (`ACTION_CANCEL`) so
+ * cancelled gestures restore external progress without triggering playback/seek commits.
+ */
+internal class WaveformScrubController(
+    private val onPreview: (Float) -> Unit = {},
+    private val onCommit: (Float) -> Unit = {},
+    private val onCancel: () -> Unit = {}
+) {
+    var isScrubbing: Boolean = false
+        private set
+    var currentProgress: Float = 0f
+        private set
+
+    fun syncExternalProgress(progress: Float): Boolean {
+        if (isScrubbing) return false
+        val clamped = clampFraction(progress)
+        if (abs(currentProgress - clamped) < 0.001f) return false
+        currentProgress = clamped
+        return true
+    }
+
+    fun onDown(fraction: Float): Float {
+        isScrubbing = true
+        return updateProgress(fraction)
+    }
+
+    fun onMove(fraction: Float): Float = if (isScrubbing) updateProgress(fraction) else currentProgress
+
+    fun onUp(fraction: Float): Float {
+        val wasScrubbing = isScrubbing
+        val finalProgress = if (wasScrubbing) updateProgress(fraction) else currentProgress
+        isScrubbing = false
+        if (wasScrubbing) onCommit(finalProgress)
+        return finalProgress
+    }
+
+    fun onCancel() {
+        isScrubbing = false
+        onCancel.invoke()
+    }
+
+    fun resetScrubbing() {
+        isScrubbing = false
+    }
+
+    fun setAccessibilityProgress(fraction: Float): Float {
+        val clamped = clampFraction(fraction)
+        currentProgress = clamped
+        onCommit(clamped)
+        return clamped
+    }
+
+    private fun updateProgress(fraction: Float): Float {
+        val clamped = clampFraction(fraction)
+        currentProgress = clamped
+        onPreview(clamped)
+        return clamped
+    }
+
+    private fun clampFraction(value: Float): Float = if (value.isNaN()) 0f else value.coerceIn(0f, 1f)
+}
+
+/**
  * 列表内嵌白瓷/玄瓷迷你声波与朱砂红游标进度条：
  * - 根据文件名确定性生成自然起伏的胶囊声波纹理；
  * - 已播放部分呈现主墨色，未播放部分呈现暖银灰，当前进度绘制纤细朱砂红竖向游标；
- * - 区分实时拖拽预览（onSeekPreview）与松手提交跳转（onSeekCommit），避免拖动过程中重建列表。
+ * - 区分实时拖拽预览（onSeekPreview）、松手提交跳转（onSeekCommit）与取消回退（onSeekCancel）。
  */
 class PorcelainMiniWaveView @JvmOverloads constructor(
     context: Context,
@@ -50,12 +115,29 @@ class PorcelainMiniWaveView @JvmOverloads constructor(
     private var unplayedColor = 0
 
     private var seedName: String = "ShiKe"
-    private var progress: Float = 0f
-    private var isScrubbing: Boolean = false
 
     var onSeekPreview: ((Float) -> Unit)? = null
     var onSeekCommit: ((Float) -> Unit)? = null
     var onSeekChanged: ((Float) -> Unit)? = null
+    var onSeekCancel: (() -> Unit)? = null
+
+    private val scrubController = WaveformScrubController(
+        onPreview = { fraction ->
+            invalidate()
+            onSeekPreview?.invoke(fraction)
+        },
+        onCommit = { fraction ->
+            onSeekCommit?.invoke(fraction)
+            onSeekChanged?.invoke(fraction)
+        },
+        onCancel = {
+            onSeekCancel?.invoke()
+            invalidate()
+        }
+    )
+
+    private val progress: Float
+        get() = scrubController.currentProgress
 
     init {
         isClickable = true
@@ -80,11 +162,9 @@ class PorcelainMiniWaveView @JvmOverloads constructor(
     }
 
     fun setProgress(progress: Float) {
-        if (isScrubbing) return
-        val clamped = if (progress.isNaN()) 0f else progress.coerceIn(0f, 1f)
-        if (abs(this.progress - clamped) < 0.001f) return
-        this.progress = clamped
-        invalidate()
+        if (scrubController.syncExternalProgress(progress)) {
+            invalidate()
+        }
     }
 
     private fun rebuildPattern(seed: String) {
@@ -122,7 +202,7 @@ class PorcelainMiniWaveView @JvmOverloads constructor(
     }
 
     override fun onDetachedFromWindow() {
-        isScrubbing = false
+        scrubController.resetScrubbing()
         super.onDetachedFromWindow()
     }
 
@@ -163,7 +243,8 @@ class PorcelainMiniWaveView @JvmOverloads constructor(
     }
 
     private fun hasSeekListener(): Boolean {
-        return onSeekPreview != null || onSeekCommit != null || onSeekChanged != null
+        return onSeekPreview != null || onSeekCommit != null ||
+            onSeekChanged != null || onSeekCancel != null
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -172,29 +253,23 @@ class PorcelainMiniWaveView @JvmOverloads constructor(
         }
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                isScrubbing = true
                 parent?.requestDisallowInterceptTouchEvent(true)
-                updateScrubFromTouch(event.x)
+                scrubController.onDown(fractionFromTouchX(event.x))
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
-                updateScrubFromTouch(event.x)
+                scrubController.onMove(fractionFromTouchX(event.x))
                 return true
             }
             MotionEvent.ACTION_UP -> {
-                val finalProgress = updateScrubFromTouch(event.x)
-                isScrubbing = false
                 parent?.requestDisallowInterceptTouchEvent(false)
-                onSeekCommit?.invoke(finalProgress)
-                onSeekChanged?.invoke(finalProgress)
+                scrubController.onUp(fractionFromTouchX(event.x))
                 performClick()
                 return true
             }
             MotionEvent.ACTION_CANCEL -> {
-                isScrubbing = false
                 parent?.requestDisallowInterceptTouchEvent(false)
-                onSeekCommit?.invoke(progress)
-                onSeekChanged?.invoke(progress)
+                scrubController.onCancel()
                 return true
             }
         }
@@ -209,12 +284,13 @@ class PorcelainMiniWaveView @JvmOverloads constructor(
         super.onInitializeAccessibilityNodeInfo(info)
         info.className = SeekBar::class.java.name
         info.contentDescription = "音频播放进度 ${(progress * 100f).roundToInt()}%"
-        info.rangeInfo = AccessibilityNodeInfo.RangeInfo.obtain(
-            AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_PERCENT,
-            0f,
-            100f,
-            progress * 100f
-        )
+        AccessibilityNodeInfoCompat.wrap(info).rangeInfo =
+            AccessibilityNodeInfoCompat.RangeInfoCompat.obtain(
+                AccessibilityNodeInfoCompat.RangeInfoCompat.RANGE_TYPE_PERCENT,
+                0f,
+                100f,
+                progress * 100f
+            )
         if (isEnabled && hasSeekListener()) {
             info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD)
             info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD)
@@ -238,19 +314,13 @@ class PorcelainMiniWaveView @JvmOverloads constructor(
             }
             else -> return super.performAccessibilityAction(action, arguments)
         }
-        progress = next
+        scrubController.setAccessibilityProgress(next)
         invalidate()
-        onSeekCommit?.invoke(next)
-        onSeekChanged?.invoke(next)
         return true
     }
 
-    private fun updateScrubFromTouch(touchX: Float): Float {
+    private fun fractionFromTouchX(touchX: Float): Float {
         val availW = (width - paddingLeft - paddingRight).toFloat().coerceAtLeast(1f)
-        val next = ((touchX - paddingLeft) / availW).coerceIn(0f, 1f)
-        progress = next
-        invalidate()
-        onSeekPreview?.invoke(next)
-        return next
+        return ((touchX - paddingLeft) / availW).coerceIn(0f, 1f)
     }
 }

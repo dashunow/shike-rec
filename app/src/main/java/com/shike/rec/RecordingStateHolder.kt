@@ -18,15 +18,19 @@ data class RecordingSnapshot(
     val lastError: String? = null
 )
 
-object RecordingStateHolder {
-    private const val AMPLITUDE_THROTTLE_MS = 60L
+internal class RecordingStateStore(
+    private val dispatcher: (() -> Unit) -> Unit,
+    private val clockMs: () -> Long
+) {
+    private companion object {
+        const val AMPLITUDE_THROTTLE_MS = 60L
+    }
 
-    private val mainHandler = Handler(Looper.getMainLooper())
     private val listeners = CopyOnWriteArraySet<(RecordingSnapshot) -> Unit>()
     private val startAttemptSeq = AtomicLong(0L)
 
     @Volatile
-    private var lastAmplitudeDispatchMs = 0L
+    private var lastAmplitudeDispatchMs = -1L
 
     @Volatile
     var snapshot: RecordingSnapshot = RecordingSnapshot()
@@ -42,7 +46,7 @@ object RecordingStateHolder {
         synchronized(this) {
             val updated = transform(snapshot)
             if (!updated.isRecording) {
-                lastAmplitudeDispatchMs = 0L
+                lastAmplitudeDispatchMs = -1L
             }
             snapshot = updated
             dispatch(updated)
@@ -51,10 +55,10 @@ object RecordingStateHolder {
 
     fun updateAmplitude(level: Float) {
         val normalized = if (level.isNaN()) 0f else level.coerceIn(0f, 1f)
-        val now = SystemClock.elapsedRealtime()
+        val now = clockMs()
         synchronized(this) {
             if (!snapshot.isRecording) return
-            if (now - lastAmplitudeDispatchMs < AMPLITUDE_THROTTLE_MS) return
+            if (lastAmplitudeDispatchMs >= 0L && now - lastAmplitudeDispatchMs < AMPLITUDE_THROTTLE_MS) return
             lastAmplitudeDispatchMs = now
             val updated = snapshot.copy(amplitudeLevel = normalized)
             snapshot = updated
@@ -73,7 +77,11 @@ object RecordingStateHolder {
 
     fun addListener(listener: (RecordingSnapshot) -> Unit) {
         listeners.add(listener)
-        mainHandler.post { listener(snapshot) }
+        dispatcher {
+            if (listeners.contains(listener)) {
+                listener(snapshot)
+            }
+        }
     }
 
     fun removeListener(listener: (RecordingSnapshot) -> Unit) {
@@ -81,8 +89,39 @@ object RecordingStateHolder {
     }
 
     private fun dispatch(next: RecordingSnapshot) {
-        mainHandler.post {
-            listeners.forEach { listener -> listener(next) }
+        dispatcher {
+            listeners.forEach { listener ->
+                if (listeners.contains(listener)) {
+                    listener(next)
+                }
+            }
         }
     }
+}
+
+object RecordingStateHolder {
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+    private val store = RecordingStateStore(
+        dispatcher = { action -> mainHandler.post(action) },
+        clockMs = { SystemClock.elapsedRealtime() }
+    )
+
+    val snapshot: RecordingSnapshot
+        get() = store.snapshot
+
+    fun isRecordingNow(): Boolean = store.isRecordingNow()
+
+    fun currentStartAttemptSeq(): Long = store.currentStartAttemptSeq()
+
+    fun nextStartAttemptSeq(): Long = store.nextStartAttemptSeq()
+
+    fun update(transform: (RecordingSnapshot) -> RecordingSnapshot) = store.update(transform)
+
+    fun updateAmplitude(level: Float) = store.updateAmplitude(level)
+
+    fun updateDetectedScene(detected: DetectedScene) = store.updateDetectedScene(detected)
+
+    fun addListener(listener: (RecordingSnapshot) -> Unit) = store.addListener(listener)
+
+    fun removeListener(listener: (RecordingSnapshot) -> Unit) = store.removeListener(listener)
 }

@@ -3,39 +3,26 @@ package com.shike.rec
 import android.app.Dialog
 import android.content.Context
 import android.graphics.Color
-import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
 import android.view.Window
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.FrameLayout
-import android.widget.ImageView
-import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.widget.NestedScrollView
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import java.util.Locale
 
 typealias SpecOption<T> = PorcelainDialogs.SpecOption<T>
 
 /**
- * Plan A V1.0 统一暖瓷 / 玄瓷极简弹窗体系：
- * - showBottomSpecPicker：首屏底部单行胶囊点按原位上浮快选面板（适配系统导航栏安全边距）；
- * - showRenameDialog：居中 22dp 瓷感重命名弹窗（凹槽输入 + .ext 胶囊、左取消 / 右主按钮保存）；
- * - showConfirmDialog：居中 22dp 瓷感确认弹窗（左取消 / 右朱砂红破坏性操作或主按钮确认）；
- * - showEnhanceProgressDialog：居中 22dp AI 离线精修实时进度弹窗；
- * - showFirstLaunchOfflineNoticeDialog：首次启动纯本地无网声明与用户协议门禁弹窗；
- * - showLegalDocumentDialog：离线本地协议与开源许可全文阅读弹窗。
+ * Plan A V1.0 统一暖瓷 / 玄瓷极简弹窗体系外观入口，保持 6 个对外弹窗构建 API 不变，
+ * 内部将底部快选面板与首次启动/法律协议弹窗拆分至独立构建器模块。
  */
 object PorcelainDialogs {
 
@@ -69,7 +56,7 @@ object PorcelainDialogs {
         }
     }
 
-    private fun inflateDialogView(context: Context, layoutResId: Int): View {
+    internal fun inflateDialogView(context: Context, layoutResId: Int): View {
         val tempRoot = FrameLayout(context)
         return LayoutInflater.from(context).inflate(layoutResId, tempRoot, false)
     }
@@ -81,153 +68,14 @@ object PorcelainDialogs {
         selected: T,
         onDismiss: (() -> Unit)? = null,
         onSelect: (T) -> Unit
-    ): Dialog {
-        val dialog = Dialog(context)
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
-        val root = inflateDialogView(context, R.layout.dialog_porcelain_picker)
-        dialog.setContentView(root)
-        dialog.setCancelable(true)
-        dialog.setCanceledOnTouchOutside(true)
-
-        val tvTitle = root.findViewById<TextView>(R.id.tvPickerTitle)
-        val btnClose = root.findViewById<TextView>(R.id.btnPickerClose)
-        val optionsContainer = root.findViewById<LinearLayout>(R.id.layoutPickerOptions)
-
-        tvTitle.text = title
-        btnClose.setOnClickListener { dialog.dismiss() }
-        root.findViewById<View>(R.id.pickerRootOverlay)?.setOnClickListener { dialog.dismiss() }
-
-        val inkPrimary = ContextCompat.getColor(context, R.color.porcelain_ink_primary)
-        val inkSecondary = ContextCompat.getColor(context, R.color.porcelain_ink_secondary)
-        val vermilion = ContextCompat.getColor(context, R.color.porcelain_vermilion)
-        val hairlineColor = ContextCompat.getColor(context, R.color.porcelain_hairline)
-        val selectedRowBg = ContextCompat.getColor(context, R.color.porcelain_picker_selected_bg)
-        val selectedSubtitleColor = ContextCompat.getColor(context, R.color.porcelain_picker_selected_sub)
-
-        val padH = PorcelainFormatters.dpToPx(context, 18)
-        val padEnd = PorcelainFormatters.dpToPx(context, 16)
-        val rowMinH = PorcelainFormatters.dpToPx(context, 48)
-        val radioSize = PorcelainFormatters.dpToPx(context, 20)
-
-        val outValue = TypedValue()
-        context.theme.resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)
-        val selectableResId = outValue.resourceId
-
-        options.forEachIndexed { index, option ->
-            val isSelected = option.value == selected
-
-            val row = LinearLayout(context).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                minimumHeight = rowMinH
-                setPadding(
-                    padH,
-                    PorcelainFormatters.dpToPx(context, 10),
-                    padEnd,
-                    PorcelainFormatters.dpToPx(context, 10)
-                )
-                isClickable = true
-                isFocusable = true
-                if (isSelected) {
-                    setBackgroundColor(selectedRowBg)
-                } else if (selectableResId != 0) {
-                    setBackgroundResource(selectableResId)
-                }
-            }
-
-            val textRow = LinearLayout(context).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-
-            val tvOptTitle = TextView(context).apply {
-                text = option.title
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(if (isSelected) vermilion else inkPrimary)
-                maxLines = 1
-            }
-            textRow.addView(tvOptTitle)
-
-            if (option.subtitle.isNotBlank()) {
-                val tvOptSub = TextView(context).apply {
-                    text = option.subtitle
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
-                    setTextColor(if (isSelected) selectedSubtitleColor else inkSecondary)
-                    maxLines = 1
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply {
-                        marginStart = PorcelainFormatters.dpToPx(context, 9)
-                    }
-                }
-                textRow.addView(tvOptSub)
-            }
-
-            row.addView(
-                textRow,
-                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            )
-
-            val ivRadio = ImageView(context).apply {
-                setImageResource(
-                    if (isSelected) R.drawable.ic_radio_porcelain_on
-                    else R.drawable.ic_radio_porcelain_off
-                )
-            }
-            row.addView(
-                ivRadio,
-                LinearLayout.LayoutParams(radioSize, radioSize).apply {
-                    marginStart = PorcelainFormatters.dpToPx(context, 10)
-                }
-            )
-
-            row.setOnClickListener {
-                onSelect(option.value)
-                dialog.dismiss()
-            }
-            optionsContainer.addView(row)
-
-            if (index < options.lastIndex) {
-                val divider = View(context).apply {
-                    setBackgroundColor(hairlineColor)
-                }
-                optionsContainer.addView(
-                    divider,
-                    LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        PorcelainFormatters.dpToPx(context, 1).coerceAtLeast(1)
-                    ).apply {
-                        marginStart = PorcelainFormatters.dpToPx(context, 1)
-                        marginEnd = PorcelainFormatters.dpToPx(context, 1)
-                    }
-                )
-            }
-        }
-
-        dialog.setOnDismissListener {
-            onDismiss?.invoke()
-        }
-
-        dialog.window?.let { win ->
-            win.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            win.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            win.setDimAmount(0.24f)
-            val lp = win.attributes
-            lp.width = WindowManager.LayoutParams.MATCH_PARENT
-            lp.height = WindowManager.LayoutParams.WRAP_CONTENT
-            lp.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-            val navInsetBottom = ViewCompat.getRootWindowInsets(root)
-                ?.getInsets(WindowInsetsCompat.Type.navigationBars())
-                ?.bottom ?: 0
-            lp.y = PorcelainFormatters.dpToPx(context, 56) + navInsetBottom
-            win.attributes = lp
-        }
-
-        dialog.show()
-        return dialog
-    }
+    ): Dialog = PorcelainPickerDialogBuilder.showBottomSpecPicker(
+        context = context,
+        title = title,
+        options = options,
+        selected = selected,
+        onDismiss = onDismiss,
+        onSelect = onSelect
+    )
 
     fun showRenameDialog(
         context: Context,
@@ -299,13 +147,9 @@ object PorcelainDialogs {
         dialog.setCancelable(true)
         dialog.setCanceledOnTouchOutside(true)
 
-        val tvTitle = root.findViewById<TextView>(R.id.tvConfirmTitle)
-        val tvMessage = root.findViewById<TextView>(R.id.tvConfirmMessage)
-        val btnCancel = root.findViewById<TextView>(R.id.btnConfirmCancel)
+        root.findViewById<TextView>(R.id.tvConfirmTitle).text = title
+        root.findViewById<TextView>(R.id.tvConfirmMessage).text = message
         val btnAction = root.findViewById<TextView>(R.id.btnConfirmAction)
-
-        tvTitle.text = title
-        tvMessage.text = message
         btnAction.text = confirmText
         if (isDanger) {
             btnAction.setBackgroundResource(R.drawable.bg_porcelain_btn_vermilion)
@@ -315,7 +159,7 @@ object PorcelainDialogs {
             btnAction.setTextColor(ContextCompat.getColor(context, R.color.porcelain_on_dark_btn))
         }
 
-        btnCancel.setOnClickListener { dialog.dismiss() }
+        root.findViewById<TextView>(R.id.btnConfirmCancel).setOnClickListener { dialog.dismiss() }
         btnAction.setOnClickListener {
             dialog.dismiss()
             onConfirm()
@@ -375,118 +219,20 @@ object PorcelainDialogs {
         onOpenDoc: (LegalDocType) -> Unit,
         onAgree: () -> Unit,
         onExit: () -> Unit
-    ): Dialog {
-        val dialog = Dialog(context)
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
-        val root = inflateDialogView(context, R.layout.dialog_porcelain_onboarding)
-        dialog.setContentView(root)
-        dialog.setCancelable(false)
-        dialog.setCanceledOnTouchOutside(false)
-
-        val dotZeroNet = root.findViewById<View>(R.id.dotOnboardingZeroNet)
-        val tvZeroNetStatus = root.findViewById<TextView>(R.id.tvOnboardingZeroNetStatus)
-        val scrollBody = root.findViewById<NestedScrollView>(R.id.scrollOnboardingBody)
-        val btnTerms = root.findViewById<TextView>(R.id.btnOnboardingTerms)
-        val btnPrivacy = root.findViewById<TextView>(R.id.btnOnboardingPrivacy)
-        val btnLicenses = root.findViewById<TextView>(R.id.btnOnboardingLicenses)
-        val btnExit = root.findViewById<TextView>(R.id.btnOnboardingExit)
-        val btnAgree = root.findViewById<TextView>(R.id.btnOnboardingAgree)
-
-        dotZeroNet.setBackgroundResource(R.drawable.bg_dot_ready)
-        tvZeroNetStatus.text = if (isZeroNetVerified) {
-            "本机权限自检通过：无 INTERNET 联网权限"
-        } else {
-            "纯本地架构：未申请任何联网权限"
-        }
-
-        btnTerms.setOnClickListener { onOpenDoc(LegalDocType.TERMS_OF_USE) }
-        btnPrivacy.setOnClickListener { onOpenDoc(LegalDocType.PRIVACY_OFFLINE) }
-        btnLicenses.setOnClickListener { onOpenDoc(LegalDocType.OPEN_SOURCE_NOTICES) }
-
-        btnExit.setOnClickListener {
-            dialog.dismiss()
-            onExit()
-        }
-        btnAgree.setOnClickListener {
-            dialog.dismiss()
-            onAgree()
-        }
-
-        val dm = context.resources.displayMetrics
-        val maxDialogHeight = (dm.heightPixels * 0.84f).toInt()
-        root.measure(
-            View.MeasureSpec.makeMeasureSpec(dm.widthPixels, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
-        )
-        val isOverflowing = root.measuredHeight > maxDialogHeight
-        val card = (root as? ViewGroup)?.getChildAt(0)
-        val scrollLp = scrollBody.layoutParams as? LinearLayout.LayoutParams
-        if (isOverflowing) {
-            card?.layoutParams = card?.layoutParams?.apply {
-                height = ViewGroup.LayoutParams.MATCH_PARENT
-            }
-            if (scrollLp != null) {
-                scrollLp.height = 0
-                scrollLp.weight = 1f
-                scrollBody.layoutParams = scrollLp
-            }
-        } else {
-            card?.layoutParams = card?.layoutParams?.apply {
-                height = ViewGroup.LayoutParams.WRAP_CONTENT
-            }
-            if (scrollLp != null) {
-                scrollLp.height = LinearLayout.LayoutParams.WRAP_CONTENT
-                scrollLp.weight = 0f
-                scrollBody.layoutParams = scrollLp
-            }
-        }
-
-        configureCenteredWindow(dialog, dimAmount = 0.28f, showSoftInput = false)
-        if (isOverflowing) {
-            dialog.window?.let { win ->
-                val lp = win.attributes
-                lp.height = maxDialogHeight
-                win.attributes = lp
-            }
-        }
-        dialog.show()
-        return dialog
-    }
+    ): Dialog = PorcelainOnboardingDialogs.showFirstLaunchOfflineNoticeDialog(
+        context = context,
+        isZeroNetVerified = isZeroNetVerified,
+        onOpenDoc = onOpenDoc,
+        onAgree = onAgree,
+        onExit = onExit
+    )
 
     fun showLegalDocumentDialog(
         context: Context,
         docType: LegalDocType
-    ): Dialog {
-        val dialog = Dialog(context)
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
-        val root = inflateDialogView(context, R.layout.dialog_porcelain_legal_doc)
-        dialog.setContentView(root)
-        dialog.setCancelable(true)
-        dialog.setCanceledOnTouchOutside(true)
+    ): Dialog = PorcelainOnboardingDialogs.showLegalDocumentDialog(context, docType)
 
-        val tvTitle = root.findViewById<TextView>(R.id.tvLegalDocTitle)
-        val btnClose = root.findViewById<TextView>(R.id.btnLegalDocClose)
-        val tvBody = root.findViewById<TextView>(R.id.tvLegalDocBody)
-        val btnConfirmClose = root.findViewById<TextView>(R.id.btnLegalDocConfirmClose)
-
-        tvTitle.text = docType.title
-        tvBody.text = LegalDocs.loadDocumentText(context, docType)
-        tvBody.setTextIsSelectable(true)
-
-        btnClose.setOnClickListener { dialog.dismiss() }
-        btnConfirmClose.setOnClickListener { dialog.dismiss() }
-
-        configureCenteredWindow(dialog, dimAmount = 0.24f, showSoftInput = false)
-        dialog.window?.let { win ->
-            val lp = win.attributes
-            lp.height = (context.resources.displayMetrics.heightPixels * 0.78f).toInt()
-            win.attributes = lp
-        }
-        dialog.show()
-        return dialog
-    }
-
-    private fun configureCenteredWindow(
+    internal fun configureCenteredWindow(
         dialog: Dialog,
         dimAmount: Float,
         showSoftInput: Boolean

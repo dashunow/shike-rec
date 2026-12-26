@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/PorcelainCard">
+
+    <LinearLayout
+        android:id="@+id/headerMic"
+        style="@style/PorcelainAccordionHeader">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="采集标准"
+            android:textColor="@color/porcelain_ink_primary"
+            android:textSize="14.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvMicHeaderSummary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="6dp"
+            android:fontFeatureSettings="tnum"
+            android:singleLine="true"
+            android:text="高音质 · 48kHz · 双麦"
+            android:textColor="@color/porcelain_ink_secondary"
+            android:textSize="12sp" />
+
+        <ImageView
+            android:id="@+id/arrowMic"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:contentDescription="展开"
+            android:src="@drawable/ic_chevron_down" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/contentMic"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginBottom="10dp"
+            android:background="@color/porcelain_hairline" />
+
+        <TextView
+            android:id="@+id/tvHardwareCapabilities"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_porcelain_recessed"
+            android:fontFeatureSettings="tnum"
+            android:lineSpacingExtra="3dp"
+            android:padding="11dp"
+            android:textColor="@color/porcelain_ink_secondary"
+            android:textSize="12sp" />
+
+        <RadioGroup
+            android:id="@+id/rgMicProfile"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" />
+    </LinearLayout>
+</LinearLayout>

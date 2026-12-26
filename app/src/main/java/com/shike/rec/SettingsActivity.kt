@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -12,10 +13,12 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.core.widget.NestedScrollView
+import androidx.recyclerview.widget.RecyclerView
 import java.util.concurrent.Executors
 
 class SettingsActivity : AppCompatActivity() {
@@ -40,7 +43,8 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var panelList: View
     private lateinit var layoutListSearchRow: LinearLayout
     private lateinit var layoutListDirectoryRow: LinearLayout
-    private lateinit var listScrollContent: LinearLayout
+    private lateinit var layoutListContentArea: FrameLayout
+    private lateinit var rvRecordings: RecyclerView
     private lateinit var pillAudioRouteHint: LinearLayout
     private lateinit var panelSettings: NestedScrollView
     private lateinit var settingsContainer: LinearLayout
@@ -122,7 +126,8 @@ class SettingsActivity : AppCompatActivity() {
         panelList = findViewById(R.id.panelList)
         layoutListSearchRow = findViewById(R.id.layoutListSearchRow)
         layoutListDirectoryRow = findViewById(R.id.layoutListDirectoryRow)
-        listScrollContent = findViewById(R.id.listScrollContent)
+        layoutListContentArea = findViewById(R.id.layoutListContentArea)
+        rvRecordings = findViewById(R.id.rvRecordings)
         pillAudioRouteHint = findViewById(R.id.pillAudioRouteHint)
         panelSettings = findViewById(R.id.panelSettings)
         settingsContainer = findViewById(R.id.settingsContainer)
@@ -131,78 +136,82 @@ class SettingsActivity : AppCompatActivity() {
         PorcelainFormatters.expandTouchTarget(btnBack, 48)
     }
 
+    private data class InsetPadding(val left: Int, val top: Int, val right: Int, val bottom: Int)
+
+    private data class ListInsetBase(
+        val topBar: InsetPadding,
+        val searchRow: InsetPadding,
+        val dirRow: InsetPadding,
+        val recycler: InsetPadding,
+        val hintBottomMargin: Int
+    )
+
+    private fun View.capturePadding(): InsetPadding =
+        InsetPadding(paddingStart, paddingTop, paddingEnd, paddingBottom)
+
     private fun applyEdgeToEdgeInsets() {
-        val topStart = layoutTopBar.paddingStart
-        val topTop = layoutTopBar.paddingTop
-        val topEnd = layoutTopBar.paddingEnd
-        val topBottom = layoutTopBar.paddingBottom
-
-        val searchStart = layoutListSearchRow.paddingStart
-        val searchTop = layoutListSearchRow.paddingTop
-        val searchEnd = layoutListSearchRow.paddingEnd
-        val searchBottom = layoutListSearchRow.paddingBottom
-
-        val dirStart = layoutListDirectoryRow.paddingStart
-        val dirTop = layoutListDirectoryRow.paddingTop
-        val dirEnd = layoutListDirectoryRow.paddingEnd
-        val dirBottom = layoutListDirectoryRow.paddingBottom
-
-        val listStart = listScrollContent.paddingStart
-        val listTop = listScrollContent.paddingTop
-        val listEnd = listScrollContent.paddingEnd
-        val listBottom = listScrollContent.paddingBottom
-
-        val baseHintBottomMargin = (pillAudioRouteHint.layoutParams as? ViewGroup.MarginLayoutParams)
-            ?.bottomMargin ?: PorcelainFormatters.dpToPx(this, 18)
-
-        val setStart = settingsContainer.paddingStart
-        val setTop = settingsContainer.paddingTop
-        val setEnd = settingsContainer.paddingEnd
-        val setBottom = settingsContainer.paddingBottom
+        val listBase = ListInsetBase(
+            topBar = layoutTopBar.capturePadding(),
+            searchRow = layoutListSearchRow.capturePadding(),
+            dirRow = layoutListDirectoryRow.capturePadding(),
+            recycler = rvRecordings.capturePadding(),
+            hintBottomMargin = (pillAudioRouteHint.layoutParams as? ViewGroup.MarginLayoutParams)
+                ?.bottomMargin ?: PorcelainFormatters.dpToPx(this, 18)
+        )
+        val settingsBase = settingsContainer.capturePadding()
 
         ViewCompat.setOnApplyWindowInsetsListener(settingsRoot) { _, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
-            layoutTopBar.updatePadding(
-                left = topStart + bars.left,
-                top = topTop + bars.top,
-                right = topEnd + bars.right,
-                bottom = topBottom
-            )
-            layoutListSearchRow.updatePadding(
-                left = searchStart + bars.left,
-                top = searchTop,
-                right = searchEnd + bars.right,
-                bottom = searchBottom
-            )
-            layoutListDirectoryRow.updatePadding(
-                left = dirStart + bars.left,
-                top = dirTop,
-                right = dirEnd + bars.right,
-                bottom = dirBottom
-            )
-            listScrollContent.updatePadding(
-                left = listStart + bars.left,
-                top = listTop,
-                right = listEnd + bars.right,
-                bottom = listBottom + bars.bottom
-            )
-            (pillAudioRouteHint.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
-                val targetBottom = baseHintBottomMargin + bars.bottom
-                if (lp.bottomMargin != targetBottom) {
-                    lp.bottomMargin = targetBottom
-                    pillAudioRouteHint.layoutParams = lp
-                }
-            }
-            settingsContainer.updatePadding(
-                left = setStart + bars.left,
-                top = setTop,
-                right = setEnd + bars.right,
-                bottom = setBottom + bars.bottom
-            )
+            updateListInsets(bars, listBase)
+            updateSettingsInsets(bars, settingsBase)
             insets
         }
+    }
+
+    private fun updateListInsets(bars: Insets, base: ListInsetBase) {
+        layoutTopBar.updatePadding(
+            left = base.topBar.left + bars.left,
+            top = base.topBar.top + bars.top,
+            right = base.topBar.right + bars.right,
+            bottom = base.topBar.bottom
+        )
+        layoutListSearchRow.updatePadding(
+            left = base.searchRow.left + bars.left,
+            top = base.searchRow.top,
+            right = base.searchRow.right + bars.right,
+            bottom = base.searchRow.bottom
+        )
+        layoutListDirectoryRow.updatePadding(
+            left = base.dirRow.left + bars.left,
+            top = base.dirRow.top,
+            right = base.dirRow.right + bars.right,
+            bottom = base.dirRow.bottom
+        )
+        layoutListContentArea.updatePadding(left = bars.left, right = bars.right)
+        rvRecordings.updatePadding(
+            left = base.recycler.left,
+            top = base.recycler.top,
+            right = base.recycler.right,
+            bottom = base.recycler.bottom + bars.bottom
+        )
+        (pillAudioRouteHint.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
+            val targetBottom = base.hintBottomMargin + bars.bottom
+            if (lp.bottomMargin != targetBottom) {
+                lp.bottomMargin = targetBottom
+                pillAudioRouteHint.layoutParams = lp
+            }
+        }
+    }
+
+    private fun updateSettingsInsets(bars: Insets, base: InsetPadding) {
+        settingsContainer.updatePadding(
+            left = base.left + bars.left,
+            top = base.top,
+            right = base.right + bars.right,
+            bottom = base.bottom + bars.bottom
+        )
     }
 
     private fun setupTabs() {
@@ -270,7 +279,7 @@ class SettingsActivity : AppCompatActivity() {
     override fun onDestroy() {
         listController.onDestroy(isChangingConfigurations)
         sectionsController.onDestroy()
-        ioExecutor.shutdownNow()
+        ioExecutor.shutdown()
         super.onDestroy()
     }
 }

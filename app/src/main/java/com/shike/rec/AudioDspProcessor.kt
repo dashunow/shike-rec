@@ -84,22 +84,41 @@ class AudioDspProcessor(
         if (usableCount == 0) return 0f
 
         if (!highPassEnabled && !noiseGateEnabled && !softLimitEnabled) {
-            var sumSq = 0.0
-            for (i in 0 until usableCount) {
-                val x = samples[i].toDouble() / PCM16_SCALE
-                sumSq += x * x
-            }
-            val visualLevel = sqrt(sumSq / usableCount).pow(0.5).toFloat()
-            return if (visualLevel.isNaN()) 0f else visualLevel.coerceIn(0f, 1f)
+            return computeBypassVisualLevel(samples, usableCount)
         }
-
         if (scratch.size < usableCount) {
             scratch = DoubleArray(usableCount)
         }
 
-        var hpfSumSq = 0.0
+        val hpfSumSq = runHighPassStage(samples, usableCount)
+        val frameCount = usableCount / safeChannels
+        val blockDurationMs = (frameCount * 1000.0) / safeSampleRate
+        val blockRms = sqrt(hpfSumSq / usableCount)
+        updateNoiseFloor(blockRms)
+        updateAutoSceneEstimator(blockRms, blockDurationMs)
 
-        // 第 1 步：归一化并执行每声道独立的 80Hz 高通滤波
+        val targetGateGain = if (noiseGateEnabled) computeTargetGateGain(blockRms) else 1.0
+        val startGateGain = currentGateGain
+        val nextGateGain = smoothGateGain(startGateGain, targetGateGain)
+        currentGateGain = nextGateGain
+
+        val outSumSq = applyGateAndSoftLimit(samples, usableCount, frameCount, startGateGain, nextGateGain)
+        val visualLevel = sqrt(outSumSq / usableCount).pow(0.5).toFloat()
+        return if (visualLevel.isNaN()) 0f else visualLevel.coerceIn(0f, 1f)
+    }
+
+    private fun computeBypassVisualLevel(samples: ShortArray, usableCount: Int): Float {
+        var sumSq = 0.0
+        for (i in 0 until usableCount) {
+            val x = samples[i].toDouble() / PCM16_SCALE
+            sumSq += x * x
+        }
+        val visualLevel = sqrt(sumSq / usableCount).pow(0.5).toFloat()
+        return if (visualLevel.isNaN()) 0f else visualLevel.coerceIn(0f, 1f)
+    }
+
+    private fun runHighPassStage(samples: ShortArray, usableCount: Int): Double {
+        var hpfSumSq = 0.0
         var idx = 0
         while (idx < usableCount) {
             for (ch in 0 until safeChannels) {
@@ -117,29 +136,20 @@ class AudioDspProcessor(
                 idx++
             }
         }
+        return hpfSumSq
+    }
 
-        // 第 2 步：底噪估计、场景自适应与平滑门控增益计算
-        val frameCount = usableCount / safeChannels
-        val blockDurationMs = (frameCount * 1000.0) / safeSampleRate
-        val blockRms = sqrt(hpfSumSq / usableCount)
-        updateNoiseFloor(blockRms)
-        updateAutoSceneEstimator(blockRms, blockDurationMs)
-
-        val targetGateGain = if (noiseGateEnabled) {
-            computeTargetGateGain(blockRms)
-        } else {
-            1.0
-        }
-        val nextGateGain = smoothGateGain(currentGateGain, targetGateGain)
-        val startGateGain = currentGateGain
-        currentGateGain = nextGateGain
-
+    private fun applyGateAndSoftLimit(
+        samples: ShortArray,
+        usableCount: Int,
+        frameCount: Int,
+        startGateGain: Double,
+        nextGateGain: Double
+    ): Double {
         val invFrames = if (frameCount > 1) 1.0 / (frameCount - 1) else 0.0
-
-        // 第 3 步：线性插值门控增益 + 软限幅防削波 + 回写 PCM16
         var outSumSq = 0.0
         var frame = 0
-        idx = 0
+        var idx = 0
         while (idx < usableCount) {
             val t = if (frameCount > 1) frame * invFrames else 1.0
             val frameGate = startGateGain + (nextGateGain - startGateGain) * t
@@ -155,10 +165,7 @@ class AudioDspProcessor(
             }
             frame++
         }
-
-        val outRms = sqrt(outSumSq / usableCount)
-        val visualLevel = outRms.pow(0.5).toFloat()
-        return if (visualLevel.isNaN()) 0f else visualLevel.coerceIn(0f, 1f)
+        return outSumSq
     }
 
     internal fun softLimit(x: Double): Double {

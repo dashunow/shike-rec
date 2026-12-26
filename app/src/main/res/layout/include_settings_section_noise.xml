@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/PorcelainCard">
+
+    <LinearLayout
+        android:id="@+id/headerNoise"
+        style="@style/PorcelainAccordionHeader">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="降噪与增益"
+            android:textColor="@color/porcelain_ink_primary"
+            android:textSize="14.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvNoiseHeaderSummary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="6dp"
+            android:singleLine="true"
+            android:text="自适应 · 强降噪"
+            android:textColor="@color/porcelain_ink_secondary"
+            android:textSize="12sp" />
+
+        <ImageView
+            android:id="@+id/arrowNoise"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:contentDescription="展开"
+            android:src="@drawable/ic_chevron_down" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/contentNoise"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:orientation="vertical">
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginBottom="8dp"
+            android:background="@color/porcelain_hairline" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switchNeuralNoise"
+            style="@style/PorcelainSwitchRow"
+            android:text="神经降噪" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switchHighPassFilter"
+            style="@style/PorcelainSwitchRow"
+            android:layout_marginTop="6dp"
+            android:text="高通滤风噪" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switchAgc"
+            style="@style/PorcelainSwitchRow"
+            android:layout_marginTop="6dp"
+            android:text="自动增益" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="10dp"
+            android:layout_marginBottom="6dp"
+            android:background="@color/porcelain_hairline" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="降噪档位"
+            android:textColor="@color/porcelain_ink_secondary"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
+
+        <RadioGroup
+            android:id="@+id/rgNoiseLevel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="拾音场景"
+            android:textColor="@color/porcelain_ink_secondary"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
+
+        <RadioGroup
+            android:id="@+id/rgRecordingScene"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp" />
+    </LinearLayout>
+</LinearLayout>

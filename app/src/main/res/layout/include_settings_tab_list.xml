@@ -16,21 +16,35 @@
         android:paddingTop="6dp"
         android:paddingEnd="16dp">
 
-        <LinearLayout
+        <RelativeLayout
             android:layout_width="0dp"
             android:layout_height="40dp"
             android:layout_weight="1"
             android:background="@drawable/bg_porcelain_recessed"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
             android:paddingStart="14dp"
             android:paddingEnd="8dp">
 
+            <TextView
+                android:id="@+id/btnClearSearch"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                android:clickable="true"
+                android:contentDescription="清除搜索"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="×"
+                android:textColor="@color/porcelain_ink_secondary"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
             <EditText
                 android:id="@+id/etSearchRecordings"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:layout_weight="1"
+                android:layout_toStartOf="@id/btnClearSearch"
                 android:background="@null"
                 android:hint="搜索..."
                 android:imeOptions="actionSearch"
@@ -41,21 +55,7 @@
                 android:textColor="@color/porcelain_ink_primary"
                 android:textColorHint="@color/porcelain_ink_muted"
                 android:textSize="12.5sp" />
-
-            <TextView
-                android:id="@+id/btnClearSearch"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:clickable="true"
-                android:contentDescription="清除搜索"
-                android:focusable="true"
-                android:gravity="center"
-                android:text="×"
-                android:textColor="@color/porcelain_ink_secondary"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
-        </LinearLayout>
+        </RelativeLayout>
 
         <ImageButton
             android:id="@+id/btnRefreshList"
@@ -125,43 +125,38 @@
         </LinearLayout>
     </LinearLayout>
 
-    <androidx.core.widget.NestedScrollView
+    <FrameLayout
+        android:id="@+id/layoutListContentArea"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_below="@id/layoutListDirectoryRow"
-        android:layout_marginTop="6dp"
-        android:clipToPadding="false"
-        android:fillViewport="true">
+        android:layout_marginTop="6dp">
 
-        <LinearLayout
-            android:id="@+id/listScrollContent"
+        <TextView
+            android:id="@+id/tvEmptyRecordings"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="2dp"
+            android:layout_marginEnd="16dp"
+            android:background="@drawable/bg_porcelain_card"
+            android:gravity="center"
+            android:padding="22dp"
+            android:text="暂无记录"
+            android:textColor="@color/porcelain_ink_secondary"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvRecordings"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
             android:paddingStart="16dp"
             android:paddingTop="2dp"
             android:paddingEnd="16dp"
-            android:paddingBottom="24dp">
-
-            <TextView
-                android:id="@+id/tvEmptyRecordings"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_porcelain_card"
-                android:gravity="center"
-                android:padding="22dp"
-                android:text="暂无记录"
-                android:textColor="@color/porcelain_ink_secondary"
-                android:textSize="13sp"
-                android:visibility="gone" />
-
-            <LinearLayout
-                android:id="@+id/layoutRecordingsContainer"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical" />
-        </LinearLayout>
-    </androidx.core.widget.NestedScrollView>
+            android:paddingBottom="24dp" />
+    </FrameLayout>
 
     <!-- 声道切换轻量悬浮提示条 -->
     <LinearLayout

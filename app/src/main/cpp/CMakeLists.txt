@@ -59,6 +59,9 @@ target_compile_options(webrtc_apm PRIVATE
 # ShiKe Native Audio JNI Engine
 add_library(shike_audio SHARED
     shike_audio_jni.cpp
+    shike_audio_engine.cpp
+    shike_audio_stages.cpp
+    shike_scene_estimator.cpp
 )
 
 target_compile_options(shike_audio PRIVATE
