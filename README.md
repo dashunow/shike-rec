@@ -1,11 +1,11 @@
-# 拾刻 ShiKe V1.2 · 极简本地录音与离线降噪工具
+# 拾刻 ShiKe V1.3 · 极简本地录音与离线降噪工具
 
-![拾刻 ShiKe V1.2 横版总览](docs/images/shike-hero-banner.png)
+![拾刻 ShiKe V1.3 横版总览](docs/images/shike-hero-banner.png)
 
 **拾刻（ShiKe，包名 `com.shike.rec`）** 是一款面向 Android 9–15（API 28–35，`arm64-v8a`）的极简本地音频记录与离线降噪工具。完全免费开源，无广告、无内购、无任何联网权限。
 
 - **项目主页**：[https://github.com/dashunow/shike-rec](https://github.com/dashunow/shike-rec)
-- **安装包下载**：前往 [Releases](https://github.com/dashunow/shike-rec/releases) 下载 `ShiKe-V1.2.apk`
+- **安装包下载**：前往 [Releases](https://github.com/dashunow/shike-rec/releases) 下载 `ShiKe-V1.3.apk`
 
 ---
 
@@ -56,7 +56,7 @@
 
 ## 本地构建与验证
 
-- **构建规格**：`applicationId = "com.shike.rec"`，`versionCode = 4`，`versionName = "1.2"`，`minSdk = 28`，`targetSdk = 35`，ABI 仅保留 `arm64-v8a`（原生 `.so` 与 APK 均已适配 Android 15 `16 KB` 页面对齐）。
+- **构建规格**：`applicationId = "com.shike.rec"`，`versionCode = 5`，`versionName = "1.3"`，`minSdk = 28`，`targetSdk = 35`，ABI 仅保留 `arm64-v8a`（原生 `.so` 与 APK 均已适配 Android 15 `16 KB` 页面对齐）。
 - **环境依赖**：JDK 17、Android SDK 35、NDK `26.3.11579264`、CMake `3.22.1`。
 - **测试、Lint 与打包命令**：
   ```bash
