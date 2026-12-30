@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- 麦克风主体（纯白实色，适配远端 SystemUI 状态栏渲染） -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M9.5,13.5c1.55,0 2.8,-1.25 2.8,-2.8V5.8c0,-1.55 -1.25,-2.8 -2.8,-2.8S6.7,4.25 6.7,5.8v4.9C6.7,12.25 7.95,13.5 9.5,13.5z" />
+    <!-- 麦克风托架与圆角底座 -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M14.3,10.7c0,2.65 -2.15,4.8 -4.8,4.8s-4.8,-2.15 -4.8,-4.8H3c0,3.27 2.41,5.97 5.55,6.43V20H6.5c-0.47,0 -0.85,0.38 -0.85,0.85S6.03,21.7 6.5,21.7h6c0.47,0 0.85,-0.38 0.85,-0.85S12.97,20 12.5,20h-2.05v-2.87c3.14,-0.46 5.55,-3.16 5.55,-6.43H14.3z" />
+    <!-- 右上角醒目录音指示圆点 -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M19.2,3C17.65,3 16.4,4.25 16.4,5.8s1.25,2.8 2.8,2.8S22,7.35 22,5.8S20.75,3 19.2,3z" />
+</vector>

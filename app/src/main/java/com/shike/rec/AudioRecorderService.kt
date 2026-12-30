@@ -290,6 +290,7 @@ class AudioRecorderService : Service() {
             VibrateOutcome.NONE -> Unit
         }
         runCatching { ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE) }
+        RecordingNotificationFactory.cancelRecordingNotification(this)
         stopSelf()
     }
 

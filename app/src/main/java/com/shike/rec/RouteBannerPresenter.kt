@@ -38,36 +38,36 @@ internal class RouteBannerPresenter(
         PorcelainFormatters.expandTouchTarget(btnListAudioRoute, 48)
     }
 
-    fun syncHeaderAudioRouteUi(route: PlaybackAudioRoute) {
+    fun syncHeaderAudioRouteUi(
+        route: PlaybackAudioRoute,
+        displayLabel: String = route.shortLabel,
+        nextDisplayLabel: String = ""
+    ) {
         val isSpeaker = route == PlaybackAudioRoute.SPEAKER
         btnListAudioRoute.setBackgroundResource(
             if (isSpeaker) R.drawable.bg_porcelain_pill_active else R.drawable.bg_porcelain_pill
         )
-        ivListAudioRouteIcon.setImageResource(
-            if (isSpeaker) R.drawable.ic_route_speaker else R.drawable.ic_route_earpiece
-        )
+        ivListAudioRouteIcon.setImageResource(route.iconResId())
         val tintColor = ContextCompat.getColor(
             activity,
             if (isSpeaker) R.color.porcelain_vermilion else R.color.porcelain_ink_secondary
         )
         ImageViewCompat.setImageTintList(ivListAudioRouteIcon, ColorStateList.valueOf(tintColor))
-        tvListAudioRouteLabel.text = route.shortLabel
+        tvListAudioRouteLabel.text = displayLabel
         tvListAudioRouteLabel.setTextColor(tintColor)
-        btnListAudioRoute.contentDescription = if (isSpeaker) {
-            "当前扬声器播放，点击切换为听筒"
-        } else {
-            "当前听筒播放，点击切换为扬声器"
-        }
+        btnListAudioRoute.contentDescription =
+            if (nextDisplayLabel.isNotBlank() && nextDisplayLabel != displayLabel) {
+                "当前${displayLabel}播放，点击切换为${nextDisplayLabel}"
+            } else {
+                "当前${displayLabel}播放"
+            }
     }
 
     fun showRouteHintBanner(route: PlaybackAudioRoute, message: String) {
         mainHandler.removeCallbacks(hideRouteHintRunnable)
         pillAudioRouteHint.animate().cancel()
 
-        ivAudioRouteHintIcon.setImageResource(
-            if (route == PlaybackAudioRoute.EARPIECE) R.drawable.ic_route_earpiece
-            else R.drawable.ic_route_speaker
-        )
+        ivAudioRouteHintIcon.setImageResource(route.iconResId())
         val onDarkColor = ContextCompat.getColor(activity, R.color.porcelain_on_dark_btn)
         ImageViewCompat.setImageTintList(ivAudioRouteHintIcon, ColorStateList.valueOf(onDarkColor))
         tvAudioRouteHintText.text = message

@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 
 internal enum class RecordingIntentAction {
     START_RECORDING,
@@ -77,25 +78,34 @@ internal object RecordingStartPolicy {
 }
 
 internal object RecordingNotificationFactory {
-    const val CHANNEL_ID = "shike_quiet_channel"
+    const val LEGACY_QUIET_CHANNEL_ID = "shike_quiet_channel"
+    const val CHANNEL_ID = "shike_recording_status_channel"
     const val ALERT_CHANNEL_ID = "shike_alert_channel"
     const val NOTIFICATION_ID = 1001
     const val ALERT_NOTIFICATION_ID = 1002
+    const val RECORDING_CHANNEL_IMPORTANCE = NotificationManager.IMPORTANCE_DEFAULT
+    const val RECORDING_FOREGROUND_BEHAVIOR = NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE
+    const val RECORDING_USE_SILENT_FLAG = false
 
     fun buildRecordingNotification(
         context: Context,
         profileLabel: String,
-        stopAction: String
+        stopAction: String,
+        startedAtWallClockMs: Long = System.currentTimeMillis()
     ): Notification {
         val manager = context.getSystemService(NotificationManager::class.java)
+        runCatching { manager?.deleteNotificationChannel(LEGACY_QUIET_CHANNEL_ID) }
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "拾刻后台记录",
-            NotificationManager.IMPORTANCE_LOW
+            "拾刻录音状态指示",
+            RECORDING_CHANNEL_IMPORTANCE
         ).apply {
+            description = "正在录音时在系统状态栏常驻显示录音图标（静音无弹窗）"
             setSound(null, null)
             enableVibration(false)
+            enableLights(false)
             setShowBadge(false)
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         }
         manager?.createNotificationChannel(channel)
 
@@ -114,14 +124,31 @@ internal object RecordingNotificationFactory {
         )
 
         return NotificationCompat.Builder(context, CHANNEL_ID)
-            .setContentTitle("拾刻正在后台记录")
+            .setSmallIcon(R.drawable.ic_stat_recording)
+            .setColor(ContextCompat.getColor(context, R.color.porcelain_vermilion))
+            .setContentTitle("拾刻正在录音")
             .setContentText("$profileLabel · 点击下方按钮或再次按键结束保存")
-            .setSmallIcon(R.drawable.ic_mic_tile)
+            .setSubText("录音中")
+            .setWhen(startedAtWallClockMs)
+            .setShowWhen(true)
+            .setUsesChronometer(true)
             .setContentIntent(openAppIntent)
             .addAction(0, "结束并保存", stopIntent)
-            .setSilent(true)
             .setOngoing(true)
+            .setAutoCancel(false)
+            .setOnlyAlertOnce(true)
+            .setDefaults(0)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setForegroundServiceBehavior(RECORDING_FOREGROUND_BEHAVIOR)
             .build()
+    }
+
+    fun cancelRecordingNotification(context: Context) {
+        runCatching {
+            context.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
+        }
     }
 
     fun showRecoveryNotification(

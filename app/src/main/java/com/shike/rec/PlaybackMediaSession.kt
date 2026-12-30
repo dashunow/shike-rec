@@ -30,7 +30,12 @@ internal class PlaybackMediaSession(private val activity: Activity) {
         return isPlayerPrepared && runCatching { player.isPlaying }.getOrDefault(false)
     }
 
-    fun computeUiState(item: RecordingItem, route: PlaybackAudioRoute): PlaybackUiState {
+    fun computeUiState(
+        item: RecordingItem,
+        route: PlaybackAudioRoute,
+        routeDisplayLabel: String = route.shortLabel,
+        nextRouteDisplayLabel: String = ""
+    ): PlaybackUiState {
         val player = mediaPlayer
         val isActiveRow = playingUri == item.uri && player != null
         if (!isActiveRow) {
@@ -40,14 +45,16 @@ internal class PlaybackMediaSession(private val activity: Activity) {
                 isPlayingOrAutoStarting = false,
                 positionMs = 0L,
                 durationMs = item.durationMs,
-                route = route
+                route = route,
+                routeDisplayLabel = routeDisplayLabel,
+                nextRouteDisplayLabel = nextRouteDisplayLabel
             )
         }
 
         val isPlaying = isPlayerPrepared && runCatching { player!!.isPlaying }.getOrDefault(false)
         val showPause = isPlaying || (!isPlayerPrepared && pendingAutoStart)
         if (!isPlayerPrepared) {
-            return buildUnpreparedUiState(item, showPause, route)
+            return buildUnpreparedUiState(item, showPause, route, routeDisplayLabel, nextRouteDisplayLabel)
         }
 
         val posMs = runCatching { player!!.currentPosition.toLong() }.getOrDefault(0L)
@@ -59,14 +66,18 @@ internal class PlaybackMediaSession(private val activity: Activity) {
             isPlayingOrAutoStarting = showPause,
             positionMs = posMs,
             durationMs = totalDur,
-            route = route
+            route = route,
+            routeDisplayLabel = routeDisplayLabel,
+            nextRouteDisplayLabel = nextRouteDisplayLabel
         )
     }
 
     private fun buildUnpreparedUiState(
         item: RecordingItem,
         showPause: Boolean,
-        route: PlaybackAudioRoute
+        route: PlaybackAudioRoute,
+        routeDisplayLabel: String,
+        nextRouteDisplayLabel: String
     ): PlaybackUiState {
         val targetMs = pendingSeekMs
         val posMs = if (targetMs != null) {
@@ -87,7 +98,9 @@ internal class PlaybackMediaSession(private val activity: Activity) {
             isPlayingOrAutoStarting = showPause,
             positionMs = posMs,
             durationMs = durMs,
-            route = route
+            route = route,
+            routeDisplayLabel = routeDisplayLabel,
+            nextRouteDisplayLabel = nextRouteDisplayLabel
         )
     }
 

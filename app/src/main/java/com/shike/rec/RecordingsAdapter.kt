@@ -174,7 +174,7 @@ internal class RecordingsAdapter(
             }
 
             btnAudioRoute.visibility = View.VISIBLE
-            applyAudioRouteButtonStyle(btnAudioRoute, state.route)
+            applyAudioRouteButtonStyle(btnAudioRoute, state)
 
             btnPlayPause.text = if (state.isPlayingOrAutoStarting) "❚❚" else "▶"
             btnPlayPause.contentDescription = if (state.isPlayingOrAutoStarting) "暂停" else "播放"
@@ -196,24 +196,24 @@ internal class RecordingsAdapter(
             tvInlineTime.text = "${PorcelainFormatters.formatShortDuration(state.positionMs)} / $totalLabel"
         }
 
-        private fun applyAudioRouteButtonStyle(button: ImageButton, route: PlaybackAudioRoute) {
+        private fun applyAudioRouteButtonStyle(button: ImageButton, state: PlaybackUiState) {
             val ctx = button.context
-            val isSpeaker = route == PlaybackAudioRoute.SPEAKER
+            val isSpeaker = state.route == PlaybackAudioRoute.SPEAKER
             button.setBackgroundResource(
                 if (isSpeaker) R.drawable.bg_porcelain_pill_active else R.drawable.bg_porcelain_pill
             )
-            button.setImageResource(
-                if (isSpeaker) R.drawable.ic_route_speaker else R.drawable.ic_route_earpiece
-            )
+            button.setImageResource(state.route.iconResId())
             val tintColor = ContextCompat.getColor(
                 ctx,
                 if (isSpeaker) R.color.porcelain_vermilion else R.color.porcelain_ink_secondary
             )
             ImageViewCompat.setImageTintList(button, ColorStateList.valueOf(tintColor))
-            button.contentDescription = if (isSpeaker) {
-                "当前扬声器播放，点击切换为听筒"
+            val cur = state.routeDisplayLabel
+            val next = state.nextRouteDisplayLabel
+            button.contentDescription = if (next.isNotBlank() && next != cur) {
+                "当前${cur}播放，点击切换为${next}"
             } else {
-                "当前听筒播放，点击切换为扬声器"
+                "当前${cur}播放"
             }
         }
     }

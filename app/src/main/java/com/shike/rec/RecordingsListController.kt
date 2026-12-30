@@ -41,7 +41,7 @@ internal class RecordingsListController(
         activity = activity,
         mainHandler = mainHandler,
         onPlaybackUiChanged = { changedUri, previousUri ->
-            routeBannerPresenter.syncHeaderAudioRouteUi(getCurrentRoute())
+            syncHeaderRouteUi()
             if (::adapter.isInitialized) {
                 adapter.notifyPlaybackChanged(changedUri, previousUri)
             }
@@ -58,7 +58,13 @@ internal class RecordingsListController(
     private var activeRenameDialog: Dialog? = null
     private var activeConfirmDialog: Dialog? = null
 
-    private fun getCurrentRoute(): PlaybackAudioRoute = playbackCoordinator.currentRoute
+    private fun syncHeaderRouteUi() {
+        routeBannerPresenter.syncHeaderAudioRouteUi(
+            route = playbackCoordinator.currentRoute,
+            displayLabel = playbackCoordinator.currentRouteDisplayLabel,
+            nextDisplayLabel = playbackCoordinator.nextRouteDisplayLabel
+        )
+    }
 
     fun bindViews(root: View) {
         etSearchRecordings = root.findViewById(R.id.etSearchRecordings)
@@ -102,7 +108,7 @@ internal class RecordingsListController(
 
         PorcelainFormatters.expandTouchTarget(btnClearSearch, 48)
         PorcelainFormatters.expandTouchTarget(btnRefreshList, 48)
-        routeBannerPresenter.syncHeaderAudioRouteUi(playbackCoordinator.currentRoute)
+        syncHeaderRouteUi()
         OfflineEnhanceSessionManager.attach(this)
     }
 
@@ -110,7 +116,16 @@ internal class RecordingsListController(
 
     fun restoreAudioRoute(routeName: String?) {
         playbackCoordinator.restoreAudioRoute(routeName)
-        routeBannerPresenter.syncHeaderAudioRouteUi(playbackCoordinator.currentRoute)
+        syncHeaderRouteUi()
+    }
+
+    fun onStart() {
+        playbackCoordinator.onStart()
+        syncHeaderRouteUi()
+    }
+
+    fun onStop() {
+        playbackCoordinator.onStop()
     }
 
     fun dismissTransientHint() = routeBannerPresenter.dismissTransientHint()
@@ -277,6 +292,6 @@ internal class RecordingsListController(
         dismissActiveEnhanceDialog()
         dismissRenameDialog()
         dismissConfirmDialog()
-        playbackCoordinator.stopPlayback()
+        playbackCoordinator.onStop()
     }
 }

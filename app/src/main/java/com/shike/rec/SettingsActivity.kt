@@ -260,6 +260,7 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        listController.onStart()
         RecordingStateHolder.addListener(recordingStateListener)
     }
 
@@ -273,7 +274,7 @@ class SettingsActivity : AppCompatActivity() {
     override fun onStop() {
         super.onStop()
         RecordingStateHolder.removeListener(recordingStateListener)
-        listController.stopPlayback()
+        listController.onStop()
     }
 
     override fun onDestroy() {

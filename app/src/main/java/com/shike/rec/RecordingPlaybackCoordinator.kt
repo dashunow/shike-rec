@@ -1,12 +1,18 @@
 package com.shike.rec
 
 import android.app.Activity
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Handler
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 
 internal data class PlaybackUiState(
     val activeUri: Uri?,
@@ -14,13 +20,15 @@ internal data class PlaybackUiState(
     val isPlayingOrAutoStarting: Boolean,
     val positionMs: Long,
     val durationMs: Long,
-    val route: PlaybackAudioRoute
+    val route: PlaybackAudioRoute,
+    val routeDisplayLabel: String = route.shortLabel,
+    val nextRouteDisplayLabel: String = ""
 )
 
 /**
  * 列表内联播放协调器：
- * 统一托管 MediaPlayer 会话、PlaybackAudioRouter 声道切换、AudioFocus 抢占/释放、
- * 180ms 播放进度轮询与声波拖拽跳转。
+ * 统一托管 MediaPlayer 会话、PlaybackAudioRouter 三通道智能路由、耳机热插拔监听、
+ * AudioFocus 抢占/释放、180ms 播放进度轮询与声波拖拽跳转。
  */
 internal class RecordingPlaybackCoordinator(
     private val activity: Activity,
@@ -35,6 +43,29 @@ internal class RecordingPlaybackCoordinator(
         handleAudioFocusLoss(isPermanent)
     }
 
+    private var isDeviceCallbackRegistered = false
+    private var isNoisyReceiverRegistered = false
+
+    private val audioDeviceCallback = object : AudioDeviceCallback() {
+        override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) {
+            handleHardwareRouteSync(audioRouter.onHardwareDevicesChanged())
+        }
+
+        override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
+            handleHardwareRouteSync(audioRouter.onHardwareDevicesChanged())
+        }
+    }
+
+    private val becomingNoisyReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != AudioManager.ACTION_AUDIO_BECOMING_NOISY) return
+            if (audioRouter.currentRoute == PlaybackAudioRoute.HEADSET && hasActiveOrAutoStartingPlayback()) {
+                pauseActiveOrStopUnprepared()
+            }
+            handleHardwareRouteSync(audioRouter.onHardwareDevicesChanged())
+        }
+    }
+
     private val playbackProgressTicker = object : Runnable {
         override fun run() {
             val activeUri = session.playingUri
@@ -47,8 +78,52 @@ internal class RecordingPlaybackCoordinator(
     val currentRoute: PlaybackAudioRoute
         get() = audioRouter.currentRoute
 
+    val currentRouteDisplayLabel: String
+        get() = audioRouter.displayLabelFor()
+
+    val nextRouteDisplayLabel: String
+        get() = audioRouter.nextRoutePreviewLabel()
+
     val activeUri: Uri?
         get() = session.playingUri
+
+    fun onStart() {
+        val synced = audioRouter.syncHardwareSilently()
+        if (synced) {
+            onPlaybackUiChanged(session.playingUri, null)
+        }
+        val am = audioManager
+        if (!isDeviceCallbackRegistered && am != null) {
+            runCatching {
+                am.registerAudioDeviceCallback(audioDeviceCallback, mainHandler)
+                isDeviceCallbackRegistered = true
+            }
+        }
+        if (!isNoisyReceiverRegistered) {
+            runCatching {
+                ContextCompat.registerReceiver(
+                    activity,
+                    becomingNoisyReceiver,
+                    IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
+                    ContextCompat.RECEIVER_NOT_EXPORTED
+                )
+                isNoisyReceiverRegistered = true
+            }
+        }
+    }
+
+    fun onStop() {
+        val am = audioManager
+        if (isDeviceCallbackRegistered && am != null) {
+            runCatching { am.unregisterAudioDeviceCallback(audioDeviceCallback) }
+            isDeviceCallbackRegistered = false
+        }
+        if (isNoisyReceiverRegistered) {
+            runCatching { activity.unregisterReceiver(becomingNoisyReceiver) }
+            isNoisyReceiverRegistered = false
+        }
+        stopPlayback()
+    }
 
     fun getCurrentAudioRouteName(): String = audioRouter.currentRoute.name
 
@@ -58,7 +133,12 @@ internal class RecordingPlaybackCoordinator(
     }
 
     fun getUiStateFor(item: RecordingItem): PlaybackUiState =
-        session.computeUiState(item, audioRouter.currentRoute)
+        session.computeUiState(
+            item = item,
+            route = audioRouter.currentRoute,
+            routeDisplayLabel = audioRouter.displayLabelFor(),
+            nextRouteDisplayLabel = audioRouter.nextRoutePreviewLabel()
+        )
 
     fun getPreviewDurationMs(item: RecordingItem): Long =
         session.getPreviewDurationMs(item)
@@ -69,6 +149,48 @@ internal class RecordingPlaybackCoordinator(
         onShowRouteBanner(result.route, result.message)
         if (!result.changed) return
 
+        rerouteActivePlaybackIfNeeded()
+    }
+
+    private fun handleHardwareRouteSync(sync: HardwareRouteSyncResult) {
+        if (sync.shouldPauseActivePlayback) {
+            pauseActiveOrStopUnprepared()
+        } else if (sync.shouldRerouteActivePlayback) {
+            rerouteActivePlaybackIfNeeded()
+        }
+        if (sync.routeChanged || sync.labelChanged) {
+            onPlaybackUiChanged(session.playingUri, null)
+        }
+        val banner = sync.bannerMessage
+        if (!banner.isNullOrBlank()) {
+            onShowRouteBanner(sync.route, banner)
+        }
+    }
+
+    private fun hasActiveOrAutoStartingPlayback(): Boolean {
+        if (session.mediaPlayer == null) return false
+        return session.isPlayingNow() || (!session.isPlayerPrepared && session.pendingAutoStart)
+    }
+
+    private fun pauseActiveOrStopUnprepared() {
+        val player = session.mediaPlayer ?: return
+        val uri = session.playingUri
+        if (!session.isPlayerPrepared) {
+            if (session.pendingAutoStart) {
+                stopPlayback()
+            }
+            return
+        }
+        if (runCatching { player.isPlaying }.getOrDefault(false)) {
+            mainHandler.removeCallbacks(playbackProgressTicker)
+            runCatching { player.pause() }
+            focusHelper.abandonFocus()
+            audioRouter.releasePlaybackRoute(player)
+            onPlaybackUiChanged(uri, null)
+        }
+    }
+
+    private fun rerouteActivePlaybackIfNeeded() {
         val player = session.mediaPlayer ?: return
         val item = session.playingItem ?: return
         if (!session.isPlayerPrepared) {

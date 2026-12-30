@@ -109,13 +109,13 @@ object SystemEnvHelper {
     }
 
     fun getAppVersionName(context: Context): String {
-        return getSelfPackageInfo(context, 0)?.versionName?.takeIf { it.isNotBlank() } ?: "1.3"
+        return getSelfPackageInfo(context, 0)?.versionName?.takeIf { it.isNotBlank() } ?: "1.4"
     }
 
     fun getAppVersionDisplay(context: Context): String {
         val pkgInfo = getSelfPackageInfo(context, 0)
-        val vName = pkgInfo?.versionName?.takeIf { it.isNotBlank() } ?: "1.3"
-        val vCode = pkgInfo?.let { PackageInfoCompat.getLongVersionCode(it) } ?: 5L
+        val vName = pkgInfo?.versionName?.takeIf { it.isNotBlank() } ?: "1.4"
+        val vCode = pkgInfo?.let { PackageInfoCompat.getLongVersionCode(it) } ?: 6L
         return "V$vName (Build $vCode)"
     }
 
